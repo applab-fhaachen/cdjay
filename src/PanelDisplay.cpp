@@ -1,93 +1,118 @@
 #include "PanelDisplay.h"
 #include "PicoTransport.h"
 
+namespace panel_display {
 namespace {
 
-// 7-segment patterns for 0..9; index 10 = blank.
-const uint8_t DIGITS[11] = {0xEE, 0x24, 0xD6, 0xB6, 0x3C, 0xBA, 0xFA, 0x26, 0xFE, 0xBE, 0x00};
+// Bits of one 7-segment digit in a display byte.
+//      a
+//    f   b
+//      g
+//    e   c
+//      d
+enum : uint8_t {
+    SEG_A = 0x02, SEG_B = 0x04, SEG_F = 0x08, SEG_G = 0x10,
+    SEG_C = 0x20, SEG_E = 0x40, SEG_D = 0x80,
+};
 
-const uint8_t GROUP_TEMPO_FLAGS = 1, GROUP_TEMPO = 2, GROUP_BPM = 3, GROUP_TRACK = 4;
-const uint8_t GROUP_LIGHTS = 5, IDX_WIDE_MT = 12, MASK_WIDE = 0x04, MASK_MT = 0x08;
+const uint8_t DIGIT[10] = {
+    SEG_A | SEG_B | SEG_C | SEG_D | SEG_E | SEG_F,          // 0
+    SEG_B | SEG_C,                                          // 1
+    SEG_A | SEG_B | SEG_G | SEG_E | SEG_D,                  // 2
+    SEG_A | SEG_B | SEG_G | SEG_C | SEG_D,                  // 3
+    SEG_F | SEG_G | SEG_B | SEG_C,                          // 4
+    SEG_A | SEG_F | SEG_G | SEG_C | SEG_D,                  // 5
+    SEG_A | SEG_F | SEG_G | SEG_E | SEG_C | SEG_D,          // 6
+    SEG_A | SEG_B | SEG_C,                                  // 7
+    SEG_A | SEG_B | SEG_C | SEG_D | SEG_E | SEG_F | SEG_G,  // 8
+    SEG_A | SEG_B | SEG_C | SEG_D | SEG_F | SEG_G,          // 9
+};
+
+// Tempo flag byte (group 1, byte 11).
+enum : uint8_t {
+    TEMPO_PLUS_BAR = 0x01,  // vertical bar; with the minus bar it forms "+"
+    TEMPO_MINUS    = 0x02,
+    TEMPO_WIDE     = 0x04,
+    TEMPO_MT       = 0x08,
+    TEMPO_BASE     = 0x90,  // fixed marks of the tempo field ("TEMPO", "%")
+    TEMPO_DP_2     = 0x20,  // decimal point before the last two digits: 3.25
+    TEMPO_DP_1     = 0x40,  // decimal point before the last digit:      12.5
+};
+
+const uint8_t FIELD_FIRST_BYTE = 11; // ones digit; tens = 12, hundreds = 13
 
 void put(uint8_t group, uint8_t index, uint8_t value) {
     pico_spi_slave_set_display_byte(group, index, value);
 }
 
-// Three digits at bytes 11 (ones), 12 (tens), 13 (hundreds), no leading zeros.
-void putNumber(uint8_t group, uint16_t n) {
-    put(group, 11, DIGITS[n % 10]);
-    put(group, 12, n >= 10 ? DIGITS[(n / 10) % 10] : DIGITS[10]);
-    put(group, 13, n >= 100 ? DIGITS[(n / 100) % 10] : DIGITS[10]);
+// Three-digit field, ones digit at byte 11. Leading zeros are blank unless
+// min_digits asks for them (tempo "0.00" needs all three).
+void put_number(uint8_t group, uint16_t value, uint8_t min_digits) {
+    if (value > 999) value = 999;
+    for (uint8_t i = 0; i < 3; ++i) {
+        const bool shown = i < min_digits || value > 0;
+        put(group, FIELD_FIRST_BYTE + i, shown ? DIGIT[value % 10] : 0);
+        value /= 10;
+    }
 }
 
-void clearNumber(uint8_t group) {
-    for (uint8_t i = 11; i <= 13; ++i) put(group, i, 0);
+void blank_field(uint8_t group) {
+    for (uint8_t i = 0; i < 3; ++i) put(group, FIELD_FIRST_BYTE + i, 0);
 }
 
-void setLight(uint8_t mask, bool on) {
-    uint8_t v = pico_spi_slave_get_display_byte(GROUP_LIGHTS, IDX_WIDE_MT);
-    put(GROUP_LIGHTS, IDX_WIDE_MT, on ? (v | mask) : (v & ~mask));
+} // namespace
+
+void set_bpm(uint16_t bpm) { put_number(3, bpm > 399 ? 399 : bpm, 1); }
+void clear_bpm() { blank_field(3); }
+
+void set_track(uint16_t track) { put_number(4, track, 1); }
+void clear_track() { blank_field(4); }
+
+void set_tempo(int16_t hundredths, bool wide, bool master_tempo) {
+    uint8_t flags = TEMPO_BASE;
+    if (wide) flags |= TEMPO_WIDE;
+    if (master_tempo) flags |= TEMPO_MT;
+    if (hundredths > 0) flags |= TEMPO_PLUS_BAR | TEMPO_MINUS;
+    else if (hundredths < 0) flags |= TEMPO_MINUS;
+
+    // Only three digits: pick the resolution that fits.
+    //   normal: 0.00 .. 9.99 in hundredths, 10.0 .. 16.0 in tenths
+    //   wide:   0.0 .. 99.9 in tenths, 100 as a whole number
+    uint16_t v = (uint16_t)(hundredths < 0 ? -hundredths : hundredths);
+    uint8_t min_digits;
+    if (!wide && v < 1000) {
+        flags |= TEMPO_DP_2; min_digits = 3;              // 3.25
+    } else {
+        v /= 10;                                          // tenths
+        if (v < 1000) { flags |= TEMPO_DP_1; min_digits = 2; }  // 12.5 / 0.5
+        else { v /= 10; min_digits = 1; }                 // 100
+    }
+
+    put(1, FIELD_FIRST_BYTE, flags);
+    put(1, FIELD_FIRST_BYTE + 1, 0);
+    put_number(2, v, min_digits);
 }
 
-}  // namespace
-
-namespace panel_display {
+void clear_tempo() {
+    put(1, FIELD_FIRST_BYTE, 0);
+    put(1, FIELD_FIRST_BYTE + 1, 0);
+    blank_field(2);
+}
 
 void clear() {
-    // Byte 17 (jog ring) is left alone; it is owned by the jog code.
-    for (uint8_t g = 0; g < DISPLAY_GROUPS; ++g)
-        for (uint8_t i = 1; i <= 16; ++i) put(g, i, 0);
+    clear_bpm();
+    clear_track();
+    clear_tempo();
 }
 
-void lampTest() {
+void lamp_test() {
     for (uint8_t g = 0; g < DISPLAY_GROUPS; ++g)
         for (uint8_t i = 1; i <= 16; ++i) put(g, i, 0xFF);
 }
 
-bool setBpm(uint16_t bpm) {
-    if (bpm > 399) return false;
-    putNumber(GROUP_BPM, bpm);
-    return true;
-}
-void clearBpm() { clearNumber(GROUP_BPM); }
-
-bool setTrack(uint16_t track) {
-    if (track > 999) return false;
-    putNumber(GROUP_TRACK, track);
-    return true;
-}
-void clearTrack() { clearNumber(GROUP_TRACK); }
-
-bool setTempo(int16_t hundredths, bool wide, bool masterTempo) {
-    const int16_t limit = wide ? 10000 : 1600;
-    if (hundredths < -limit || hundredths > limit) return false;
-
-    // Flags: 0x90 base, 0x04 WIDE, 0x08 MT, 0x03 "+", 0x02 "-",
-    // 0x20 / 0x40 select the decimal point position.
-    uint8_t flags = 0x90 | (wide ? 0x04 : 0) | (masterTempo ? 0x08 : 0);
-    int16_t value = wide ? hundredths / 10 : hundredths;
-    if (value > 0) flags |= 0x03;
-    else if (value < 0) { flags |= 0x02; value = -value; }
-    if ((wide && value < 1000) || (!wide && value >= 1000)) flags |= 0x40;
-    else if (!wide) flags |= 0x20;
-    if (value >= 1000) value /= 10;
-
-    put(GROUP_TEMPO_FLAGS, 11, flags);
-    put(GROUP_TEMPO_FLAGS, 12, 0);
-    put(GROUP_TEMPO, 11, DIGITS[value % 10]);
-    put(GROUP_TEMPO, 12, DIGITS[(value / 10) % 10]);
-    put(GROUP_TEMPO, 13, (wide && value < 100) ? 0 : DIGITS[(value / 100) % 10]);
-    setLight(MASK_WIDE, wide);
-    setLight(MASK_MT, masterTempo);
-    return true;
+void blank_all() {
+    for (uint8_t g = 0; g < DISPLAY_GROUPS; ++g)
+        for (uint8_t i = 1; i <= 16; ++i) put(g, i, 0);
 }
 
-void clearTempo() {
-    put(GROUP_TEMPO_FLAGS, 11, 0);
-    put(GROUP_TEMPO_FLAGS, 12, 0);
-    clearNumber(GROUP_TEMPO);
-    setLight(MASK_WIDE, false);
-    setLight(MASK_MT, false);
-}
-
-}  // namespace panel_display
+} // namespace panel_display
