@@ -73,7 +73,7 @@ static const uint8_t NOTE_FOR[] = {
 static_assert(sizeof(NOTE_FOR) == (size_t)Button::Count, "one note per button");
 
 #define MIDI_NOTE_JOG_TOUCH  0x20  // scratch2_enable (top plate touched in Vinyl mode)
-#define MIDI_CC_TEMPO        0x1D  // rate
+// CC 0x1D (rate) is no longer sent: see send_tempo().
 #define MIDI_CC_JOG          0x30  // jog_wheel (pitch bend), relative around 0x40
 #define MIDI_CC_JOG_SCRATCH  0x10  // jog_scratch, relative around 0x40
 
@@ -94,8 +94,8 @@ static_assert(sizeof(NOTE_FOR) == (size_t)Button::Count, "one note per button");
 #ifndef PITCH_DEADZONE
 #define PITCH_DEADZONE 5
 #endif
-// Mixxx's CDJ-850 mapping inverts CC 0x1D, so the CC value must fall as the
-// fader moves toward "+". The raw value runs the other way, so it is flipped.
+// The raw value falls as the fader moves toward "+" on this panel, so it is
+// flipped (checked on the display and in Mixxx).
 #ifndef PITCH_INVERT
 #define PITCH_INVERT 1
 #endif
@@ -149,7 +149,6 @@ static const HeldLight HELD_LIGHTS[] = {
 // --- state -----------------------------------------------------------------
 static uint32_t last_buttons = 0;
 static uint16_t last_jog_pulse = 0;
-static int      last_pitch_midi = -1;
 static bool     panel_online = false;
 static bool     jog_touched = false;   // scratch active (Vinyl on + jog moving)
 static unsigned long last_jog_move_ms = 0, last_frame_ms = 0;
@@ -187,34 +186,66 @@ static void update_lights(uint32_t buttons) {
     set_light(LIGHT_WIDE, tempo_range == TEMPO_RANGE_WIDE);
 }
 
-// Pitch fader position, -1000 ("-" end) .. 0 (notch) .. +1000 ("+" end).
+// Pitch fader position, -1 ("-" end) .. 0 (notch) .. +1 ("+" end).
 // Each half is scaled to its own end, since the ends are not symmetric.
-static long fader_pos(uint16_t raw) {
-    const long p = constrain((long)raw, (long)PITCH_RAW_MIN, (long)PITCH_RAW_MAX);
-    long pos = p >= PITCH_RAW_CENTER
-        ? map(p, PITCH_RAW_CENTER, PITCH_RAW_MAX, 0, 1000)
-        : map(p, PITCH_RAW_MIN, PITCH_RAW_CENTER, -1000, 0);
-    if (PITCH_INVERT) pos = -pos;            // low raw = "+" on this panel
-    if (labs(pos) < PITCH_DEADZONE) pos = 0; // notch reads exactly 0
+static float fader_pos(float raw) {
+    const float p = constrain(raw, (float)PITCH_RAW_MIN, (float)PITCH_RAW_MAX);
+    float pos = p >= PITCH_RAW_CENTER
+        ? (p - PITCH_RAW_CENTER) / (float)(PITCH_RAW_MAX - PITCH_RAW_CENTER)
+        : (p - PITCH_RAW_CENTER) / (float)(PITCH_RAW_CENTER - PITCH_RAW_MIN);
+    if (PITCH_INVERT) pos = -pos;                            // low raw = "+" on this panel
+    if (fabsf(pos) * 1000.0f < PITCH_DEADZONE) pos = 0.0f;   // notch reads exactly 0
     return pos;
 }
 
+// The fader is analog and its raw value jitters by a few counts at rest. At
+// +-6 % one 0.02 step is only ~95 counts, so a fader resting near a step border
+// flickered between two values (e.g. -4.94 / -4.96) on the display and in
+// Mixxx. Two fixes: the raw value is smoothed, and the shown value only moves
+// once the fader is two steps away from it (hysteresis). Two, not one: a light
+// touch pushes the fader one step (0.02 % at +-6 %) and it stays there, which
+// showed up as BPM changes in Mixxx (measured 2026-12-02).
+#ifndef PITCH_SMOOTH
+#define PITCH_SMOOTH 0.25f   // smoothing per frame (~2 ms); 1 = off
+#endif
+static float pitch_smoothed = -1.0f;
+
 // Pitch fader -> tempo deviation in hundredths of a percent for the current range.
 static int16_t tempo_from_pitch(uint16_t raw) {
+    if (pitch_smoothed < 0.0f) pitch_smoothed = raw;
+    pitch_smoothed += PITCH_SMOOTH * ((float)raw - pitch_smoothed);
+
     const long range = TEMPO_RANGES[tempo_range];
-    long h = fader_pos(raw) * range / 1000L;
+    const float h = fader_pos(pitch_smoothed) * range;
     // Same steps as the CDJ-800 shows: 0.02 % at +-6, 0.05 % at +-10/16, 0.5 % wide.
     const long step = range <= 600 ? 2 : range <= 1600 ? 5 : 50;
-    return (int16_t)(lroundf((float)h / step) * step);  // [CHANGED] lroundf() instead of manual rounding
+    const long rounded = lroundf(h / step) * step;
+    // Keep the current value until the fader is two steps away from it.
+    // (Range changes always take the new value: the old one is meaningless.)
+    static int8_t last_range = -1;
+    // The notch (0) and both ends (+-range) are taken at once: the fader cannot
+    // go a step past an end, so with hysteresis -6.00 stuck at -5.98.
+    if (labs(rounded) >= range) return (int16_t)(rounded > 0 ? range : -range);
+    if (last_range == (int8_t)tempo_range && rounded != 0 &&
+        fabsf(h - tempo_hundredths) < 2 * step) {
+        return tempo_hundredths;
+    }
+    last_range = (int8_t)tempo_range;
+    return (int16_t)rounded;
 }
 
 static int  host_bpm10 = -1;      // BPM x 10 from Mixxx, -1 = none received yet
 static uint8_t host_bpm_msb = 0;
 
 static void refresh_display(void) {
-    const int bpm = host_bpm10 >= 0
+    int bpm = host_bpm10 >= 0
         ? (host_bpm10 + 5) / 10
         : (int)lroundf(base_bpm * (10000.0f + tempo_hundredths) / 10000.0f);
+    // Only whole BPM fit on the display. Near a .5 border (115.5) the rounding
+    // flipped 115/116, so keep the shown value until Mixxx's BPM is 0.2 past
+    // the border.
+    if (host_bpm10 > 0 && shown_bpm > 0 && abs(host_bpm10 - shown_bpm * 10) <= 7)
+        bpm = shown_bpm;
     if (!display_dirty && bpm == shown_bpm && tempo_hundredths == shown_tempo) return;
     display_dirty = false;
     shown_bpm = bpm;
@@ -223,6 +254,27 @@ static void refresh_display(void) {
     else panel_display::set_bpm((uint16_t)max(bpm, 0));
     panel_display::set_tempo(tempo_hundredths, tempo_range == TEMPO_RANGE_WIDE, master_tempo);
     panel_display::set_track(track_number);
+}
+
+// Tempo to Mixxx: exactly what the display shows, not a 7-bit fader position
+// (128 steps were 0.09 % apart at +-6 %: -3.00 on the CDJ was -2.96 in Mixxx).
+// CC 0x62 = range in % (6, 10, 16, 100), then the tempo in hundredths of a
+// percent + 8192 as 14 bits: CC 0x63 high 7 bits, CC 0x64 low 7 bits. Our
+// Mixxx script sets rateRange and rate when the low byte arrives.
+#define MIDI_CC_TEMPO_RANGE 0x62
+#define MIDI_CC_TEMPO_MSB   0x63
+#define MIDI_CC_TEMPO_LSB   0x64
+static int16_t sent_tempo = INT16_MIN;
+static int8_t  sent_range = -1;
+
+static void send_tempo(void) {
+    if (tempo_hundredths == sent_tempo && tempo_range == sent_range) return;
+    sent_tempo = tempo_hundredths;
+    sent_range = (int8_t)tempo_range;
+    const uint16_t v = (uint16_t)(tempo_hundredths + 8192);
+    MIDI.sendControlChange(MIDI_CC_TEMPO_RANGE, (uint8_t)(TEMPO_RANGES[tempo_range] / 100), MIDI_CH);
+    MIDI.sendControlChange(MIDI_CC_TEMPO_MSB, (uint8_t)((v >> 7) & 0x7F), MIDI_CH);
+    MIDI.sendControlChange(MIDI_CC_TEMPO_LSB, (uint8_t)(v & 0x7F), MIDI_CH);
 }
 
 // BPM from Mixxx: latch the high byte, apply on the low byte.
@@ -309,15 +361,8 @@ static void handle_cdj_packet(const StatusMessage &msg) {
         set_jog_ring((uint8_t)jog_ring);
     }
 
-    // 64 = notch; the CC rises toward "+" (checked in Mixxx with its CDJ-850
-    // mapping, which inverts CC 0x1D, and RateDir 1).
-    const int midi_pitch = constrain(64 + fader_pos(msg.pitch) * 64 / 1000, 0L, 127L);
-    if (midi_pitch != last_pitch_midi) {
-        last_pitch_midi = midi_pitch;
-        MIDI.sendControlChange(MIDI_CC_TEMPO, (uint8_t)midi_pitch, MIDI_CH);
-    }
-
     tempo_hundredths = tempo_from_pitch(msg.pitch);
+    send_tempo();
     refresh_display();
 }
 

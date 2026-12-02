@@ -227,12 +227,36 @@
         <midino>0X1E</midino>
       </control>
       <control>
-        <!--tempo-->
+        <!--tempo (old 7-bit fader CC, no longer sent by CDJAY firmware)-->
         <group>[Channel1]</group>
         <key>rate</key>
         <status>0XB0</status>
         <midino>0X1D</midino>
         <options> <invert/> </options>
+      </control>
+      <control>
+        <!--CDJAY: CDJ tempo range in % (6, 10, 16, 100)-->
+        <group>[Channel1]</group>
+        <key>PioneerCDJ850.tempo_range</key>
+        <status>0XB0</status>
+        <midino>0X62</midino>
+        <options> <script-binding/> </options>
+      </control>
+      <control>
+        <!--CDJAY: exact tempo, high 7 bits-->
+        <group>[Channel1]</group>
+        <key>PioneerCDJ850.tempo_msb</key>
+        <status>0XB0</status>
+        <midino>0X63</midino>
+        <options> <script-binding/> </options>
+      </control>
+      <control>
+        <!--CDJAY: exact tempo, low 7 bits (applies the value)-->
+        <group>[Channel1]</group>
+        <key>PioneerCDJ850.tempo_lsb</key>
+        <status>0XB0</status>
+        <midino>0X64</midino>
+        <options> <script-binding/> </options>
       </control>
       <control>
         <!--reloop_exit-->

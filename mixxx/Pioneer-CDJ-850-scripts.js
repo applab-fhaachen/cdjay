@@ -22,6 +22,27 @@ PioneerCDJ850.send_bpm = function(value, group, control) {
     midi.sendShortMsg(0xB0, PioneerCDJ850.BPM_CC_LSB, v & 0x7F);
 }
 
+// CDJAY: exact tempo from the CDJ-800, so Mixxx matches its display.
+// CC 0x62 = range in % (6, 10, 16, 100), CC 0x63/0x64 = tempo in hundredths
+// of a percent + 8192 (high/low 7 bits). rate_dir keeps "+" = faster whichever
+// slider direction is set in Preferences > Decks.
+PioneerCDJ850.tempo_range_pct = 6;
+PioneerCDJ850.tempo_hi = 64;
+
+PioneerCDJ850.tempo_range = function(channel, control, value, status, group) {
+    if (value > 0) PioneerCDJ850.tempo_range_pct = value;
+}
+PioneerCDJ850.tempo_msb = function(channel, control, value, status, group) {
+    PioneerCDJ850.tempo_hi = value;
+}
+PioneerCDJ850.tempo_lsb = function(channel, control, value, status, group) {
+    var hundredths = ((PioneerCDJ850.tempo_hi << 7) | value) - 8192;
+    var range = PioneerCDJ850.tempo_range_pct / 100;          // e.g. 0.06
+    engine.setValue(group, "rateRange", range);
+    var dir = engine.getValue(group, "rate_dir") < 0 ? -1 : 1;
+    engine.setValue(group, "rate", dir * (hundredths / 10000) / range);
+}
+
 PioneerCDJ850.init = function(id) {
     PioneerCDJ850.bpm_connection =
         engine.makeConnection("[Channel1]", "bpm", PioneerCDJ850.send_bpm);
