@@ -84,6 +84,16 @@ static_assert(sizeof(NOTE_FOR) == (size_t)Button::Count, "one note per button");
 #ifndef PITCH_RAW_MAX
 #define PITCH_RAW_MAX 65472
 #endif
+// Fader center (the notch). The ends are not symmetric around it, so each half
+// is scaled on its own; a single linear map put 0 % at 34930 and showed 0.42 %
+// in the notch at +-6 %.
+#ifndef PITCH_RAW_CENTER
+#define PITCH_RAW_CENTER 32768
+#endif
+// Dead zone around the center, in 1/1000 of half the travel (0.5 %).
+#ifndef PITCH_DEADZONE
+#define PITCH_DEADZONE 5
+#endif
 // Mixxx's CDJ-850 mapping inverts CC 0x1D, so the CC value must fall as the
 // fader moves toward "+". The raw value runs the other way, so it is flipped.
 #ifndef PITCH_INVERT
@@ -100,8 +110,11 @@ static_assert(sizeof(NOTE_FOR) == (size_t)Button::Count, "one note per button");
 // No valid frame for this long -> panel considered offline, notes released.
 #define PANEL_TIMEOUT_MS 500
 
-// Display: BPM = base BPM scaled by the pitch fader, like a real CDJ. Mixxx's
-// CDJ-850 mapping does not send the BPM, so it is set by the "bpm" command.
+// Display BPM. Our Mixxx script sends deck 1's BPM (pitch already applied) as
+// BPM x 10 in two CCs: 0x60 = high 7 bits, 0x61 = low 7 bits. Until the first
+// one arrives, the base BPM ("bpm" command) scaled by the pitch fader is shown.
+#define MIDI_CC_BPM_MSB 0x60
+#define MIDI_CC_BPM_LSB 0x61
 #ifndef DEFAULT_BASE_BPM
 #define DEFAULT_BASE_BPM 128.0f
 #endif
@@ -127,6 +140,10 @@ static const HeldLight HELD_LIGHTS[] = {
     {Button::CueIn,  {13, 2}}, {Button::CueOut, {13, 6}},
     {Button::Beat8,  {13, 1}}, {Button::Beat4, {13, 0}},
     {Button::Beat2,  {12, 7}}, {Button::Beat1, {12, 6}},
+    // Quick Return: 12 bit 5 per AlejandroPerez92/cdj800spi.
+    // Reloop: not documented there (its "Auxiliary7" is 13 bit 7).
+    // Both confirmed on the CDJ-800 panel, 2026-12-02.
+    {Button::QuickReturn, {12, 5}}, {Button::Reloop, {13, 7}},
 };
 
 // --- state -----------------------------------------------------------------
@@ -170,28 +187,53 @@ static void update_lights(uint32_t buttons) {
     set_light(LIGHT_WIDE, tempo_range == TEMPO_RANGE_WIDE);
 }
 
+// Pitch fader position, -1000 ("-" end) .. 0 (notch) .. +1000 ("+" end).
+// Each half is scaled to its own end, since the ends are not symmetric.
+static long fader_pos(uint16_t raw) {
+    const long p = constrain((long)raw, (long)PITCH_RAW_MIN, (long)PITCH_RAW_MAX);
+    long pos = p >= PITCH_RAW_CENTER
+        ? map(p, PITCH_RAW_CENTER, PITCH_RAW_MAX, 0, 1000)
+        : map(p, PITCH_RAW_MIN, PITCH_RAW_CENTER, -1000, 0);
+    if (PITCH_INVERT) pos = -pos;            // low raw = "+" on this panel
+    if (labs(pos) < PITCH_DEADZONE) pos = 0; // notch reads exactly 0
+    return pos;
+}
+
 // Pitch fader -> tempo deviation in hundredths of a percent for the current range.
 static int16_t tempo_from_pitch(uint16_t raw) {
     const long range = TEMPO_RANGES[tempo_range];
-    // [CHANGED] Arduino constrain() + map() replace the manual scaling.
-    const long p = constrain((long)raw, (long)PITCH_RAW_MIN, (long)PITCH_RAW_MAX);
-    long h = PITCH_INVERT ? map(p, PITCH_RAW_MIN, PITCH_RAW_MAX, -range, range)
-                          : map(p, PITCH_RAW_MIN, PITCH_RAW_MAX, range, -range);
-    if (labs(h) * 100L < range) h = 0;  // snap the middle to exactly 0.00 %
+    long h = fader_pos(raw) * range / 1000L;
     // Same steps as the CDJ-800 shows: 0.02 % at +-6, 0.05 % at +-10/16, 0.5 % wide.
     const long step = range <= 600 ? 2 : range <= 1600 ? 5 : 50;
     return (int16_t)(lroundf((float)h / step) * step);  // [CHANGED] lroundf() instead of manual rounding
 }
 
+static int  host_bpm10 = -1;      // BPM x 10 from Mixxx, -1 = none received yet
+static uint8_t host_bpm_msb = 0;
+
 static void refresh_display(void) {
-    const int bpm = (int)lroundf(base_bpm * (10000.0f + tempo_hundredths) / 10000.0f);
+    const int bpm = host_bpm10 >= 0
+        ? (host_bpm10 + 5) / 10
+        : (int)lroundf(base_bpm * (10000.0f + tempo_hundredths) / 10000.0f);
     if (!display_dirty && bpm == shown_bpm && tempo_hundredths == shown_tempo) return;
     display_dirty = false;
     shown_bpm = bpm;
     shown_tempo = tempo_hundredths;
-    panel_display::set_bpm((uint16_t)max(bpm, 0));
+    if (host_bpm10 == 0) panel_display::clear_bpm();  // no track loaded in Mixxx
+    else panel_display::set_bpm((uint16_t)max(bpm, 0));
     panel_display::set_tempo(tempo_hundredths, tempo_range == TEMPO_RANGE_WIDE, master_tempo);
     panel_display::set_track(track_number);
+}
+
+// BPM from Mixxx: latch the high byte, apply on the low byte.
+static void on_midi_cc(byte channel, byte cc, byte value) {
+    if (channel != MIDI_CH) return;
+    if (cc == MIDI_CC_BPM_MSB) {
+        host_bpm_msb = value;
+    } else if (cc == MIDI_CC_BPM_LSB) {
+        host_bpm10 = (host_bpm_msb << 7) | value;
+        refresh_display();
+    }
 }
 
 // --- MIDI ------------------------------------------------------------------------
@@ -267,10 +309,9 @@ static void handle_cdj_packet(const StatusMessage &msg) {
         set_jog_ring((uint8_t)jog_ring);
     }
 
-    // [CHANGED] Arduino constrain() + map() replace the manual pitch scaling.
-    const long p = constrain((long)msg.pitch, (long)PITCH_RAW_MIN, (long)PITCH_RAW_MAX);
-    const int midi_pitch = PITCH_INVERT ? map(p, PITCH_RAW_MIN, PITCH_RAW_MAX, 127, 0)
-                                        : map(p, PITCH_RAW_MIN, PITCH_RAW_MAX, 0, 127);
+    // 64 = notch; the CC rises toward "+" (checked in Mixxx with its CDJ-850
+    // mapping, which inverts CC 0x1D, and RateDir 1).
+    const int midi_pitch = constrain(64 + fader_pos(msg.pitch) * 64 / 1000, 0L, 127L);
     if (midi_pitch != last_pitch_midi) {
         last_pitch_midi = midi_pitch;
         MIDI.sendControlChange(MIDI_CC_TEMPO, (uint8_t)midi_pitch, MIDI_CH);
@@ -328,6 +369,7 @@ void setup() {
     TinyUSBDevice.setManufacturerDescriptor("Pioneer DJ");
     TinyUSBDevice.setProductDescriptor("PIONEER CDJ-850");
     usb_midi.setStringDescriptor("PIONEER CDJ-850 MIDI");
+    MIDI.setHandleControlChange(on_midi_cc);
     MIDI.begin(MIDI_CHANNEL_OMNI);
     Serial.begin(115200);
     Serial.setTimeout(50);  // readStringUntil() gives up after 50 ms without '\n'
