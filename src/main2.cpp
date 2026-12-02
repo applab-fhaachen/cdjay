@@ -24,6 +24,26 @@
 #include "StatusMessage.h"
 #include "PicoTransport.h"
 #include "PanelDisplay.h"
+#include "hardware/watchdog.h"
+
+// --- hang tracing ----------------------------------------------------------------
+// The Pico froze a few times (panel stuck, USB gone). A 1 s hardware watchdog
+// restarts it, and the loop writes which part it is in to a watchdog scratch
+// register, which survives that restart. "status" prints what was found.
+// scratch[0] = loop stage, scratch[1] = watchdog resets, scratch[2] = 1 while
+// the transport's timer interrupt runs (set in PicoTransport.cpp).
+enum Stage : uint32_t {
+    STAGE_USB = 1, STAGE_MIDI_READ, STAGE_READ_FRAME, STAGE_HANDLE_PACKET,
+    STAGE_TIMEOUT, STAGE_SERIAL, STAGE_LED,
+};
+static const char *const STAGE_NAMES[] = {
+    "?", "USB task", "MIDI.read", "read_frame", "handle_cdj_packet",
+    "panel timeout", "serial commands", "status LED",
+};
+#define WATCHDOG_MAGIC 0xCD1A0000u
+static inline void stage(Stage s) { watchdog_hw->scratch[0] = WATCHDOG_MAGIC | s; }
+static bool     wd_reset = false;
+static uint32_t wd_last_stage = 0, wd_resets = 0, wd_in_irq = 0;
 
 Adafruit_USBD_MIDI usb_midi;
 MIDI_CREATE_INSTANCE(Adafruit_USBD_MIDI, usb_midi, MIDI);
@@ -398,8 +418,32 @@ static void poll_serial(void) {
         update_lights(0);
         display_dirty = true; refresh_display();
         Serial.println("display cleared and redrawn");
+    } else if (line == "textoff") {
+        panel_display::clear_text();
+        Serial.println("text line off");
+    } else if (line.startsWith("text ")) {
+        panel_display::set_text(line.c_str() + 5);
+        Serial.printf("text = \"%.9s\"\n", line.c_str() + 5);
+    } else if (line.startsWith("set ")) {
+        // set <group> <index> <hex value>: raw display byte, for mapping the panel.
+        int g = -1, i = -1; unsigned v = 0;
+        if (sscanf(line.c_str() + 4, "%d %d %x", &g, &i, &v) == 3 &&
+            pico_spi_slave_set_display_byte((uint8_t)g, (uint8_t)i, (uint8_t)v)) {
+            Serial.printf("group %d byte %d = %02X\n", g, i, v);
+        } else {
+            Serial.println("set <group 0..5> <index 1..17> <hex>");
+        }
+    } else if (line == "status") {
+        if (!wd_resets) {
+            Serial.println("no watchdog resets since power-up");
+        } else {
+            const uint32_t st = wd_last_stage < sizeof(STAGE_NAMES) / sizeof(STAGE_NAMES[0]) ? wd_last_stage : 0;
+            Serial.printf("watchdog resets: %lu, last one %s, hung in: %s%s\n",
+                          (unsigned long)wd_resets, wd_reset ? "this boot" : "earlier",
+                          STAGE_NAMES[st], wd_in_irq ? " (inside the transport timer interrupt)" : "");
+        }
     } else if (line.length()) {
-        Serial.println("commands: bpm <value> | track <n> | lamp | clear");
+        Serial.println("commands: bpm <value> | track <n> | lamp | clear | status | text <s> | textoff | set <g> <i> <hex>");
     }
 }
 
@@ -427,33 +471,54 @@ void setup() {
     delay(300);
     TinyUSBDevice.attach();
 
+    // Hang tracing: read what the last watchdog reset left behind.
+    if (watchdog_caused_reboot() && (watchdog_hw->scratch[0] & 0xFFFF0000u) == WATCHDOG_MAGIC) {
+        wd_reset = true;
+        wd_last_stage = watchdog_hw->scratch[0] & 0xFFFFu;
+        wd_in_irq = watchdog_hw->scratch[2];
+        wd_resets = watchdog_hw->scratch[1] + 1;
+    } else {
+        wd_resets = 0;
+    }
+    watchdog_hw->scratch[1] = wd_resets;
+    watchdog_hw->scratch[2] = 0;
+
     pico_spi_slave_init();
     set_jog_ring((uint8_t)jog_ring);
     update_lights(0);
     refresh_display();
+    watchdog_enable(1000, true);  // restart if the loop stops for 1 s
 }
 
 void loop() {
+    watchdog_update();
+    stage(STAGE_USB);
 #ifdef TINYUSB_NEED_POLLING_TASK
     TinyUSBDevice.task();
 #endif
+    stage(STAGE_MIDI_READ);
     MIDI.read();
     const unsigned long now = millis();
 
     uint8_t frame[BUFFER_LENGTH];
+    stage(STAGE_READ_FRAME);
     if (pico_spi_slave_read_frame(frame)) {  // [CHANGED] only valid frames arrive here
+        stage(STAGE_HANDLE_PACKET);
         handle_cdj_packet(StatusMessage::createMessage(frame));
         last_frame_ms = now;
         panel_online = true;
     }
 
+    stage(STAGE_TIMEOUT);
     if (panel_online && now - last_frame_ms > PANEL_TIMEOUT_MS) {
         panel_online = false;
         release_all();
     }
 
+    stage(STAGE_SERIAL);
     poll_serial();
 
+    stage(STAGE_LED);
     // Onboard LED: steady when the panel talks to us, slow blink otherwise.
     digitalWrite(PIN_STATUS_LED, panel_online || (now / 500) % 2);
 }

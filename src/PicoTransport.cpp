@@ -35,6 +35,7 @@
 #include "hardware/gpio.h"
 #include "hardware/sync.h"
 #include "pico/time.h"
+#include "hardware/watchdog.h"
 #include "cdj_spi.pio.h"
 
 #ifndef PICO_SPI_IDLE_US
@@ -111,6 +112,7 @@ static void close_burst(void) {
 }
 
 static bool on_idle_timer(repeating_timer_t *) {
+    watchdog_hw->scratch[2] = 1;  // hang tracing (see main2.cpp): in this interrupt
     const uint16_t n = bits_received();
     const uint32_t now = time_us_32();
     if (n != last_count) {
@@ -120,6 +122,7 @@ static bool on_idle_timer(repeating_timer_t *) {
         close_burst();
         last_count = 0;
     }
+    watchdog_hw->scratch[2] = 0;
     return true;
 }
 

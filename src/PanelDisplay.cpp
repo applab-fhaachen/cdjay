@@ -1,5 +1,6 @@
 #include "PanelDisplay.h"
 #include "PicoTransport.h"
+#include "PanelFont.h"
 
 namespace panel_display {
 namespace {
@@ -40,6 +41,8 @@ enum : uint8_t {
 };
 
 const uint8_t FIELD_FIRST_BYTE = 11; // ones digit; tens = 12, hundreds = 13
+const uint8_t TEXT_GROUPS = 5;       // text line: groups 0..4
+const uint8_t TEXT_BYTES  = 10;      // bytes 1..10
 
 void put(uint8_t group, uint8_t index, uint8_t value) {
     pico_spi_slave_set_display_byte(group, index, value);
@@ -104,6 +107,35 @@ void clear() {
     clear_track();
     clear_tempo();
 }
+
+void set_text(const char *text) {
+    uint8_t rows[TEXT_GROUPS][TEXT_BYTES] = {};
+    bool ended = (text == nullptr);
+    for (uint8_t pos = 0; pos < TEXT_CHARS; ++pos) {         // 0 = leftmost
+        const char c = ended ? ' ' : text[pos];
+        if (c == '\0') ended = true;
+        const panel_font::Glyph &g = panel_font::glyph(ended ? ' ' : c);
+
+        const uint8_t from_right = TEXT_CHARS - 1 - pos;     // 0 = rightmost
+        const uint8_t group = from_right / 2;
+        const uint8_t shift = (from_right % 2) ? 0 : 1;      // left char: even bits
+        for (uint8_t r = 0; r < panel_font::HEIGHT; ++r) {   // row 8 stays off
+            for (uint8_t col = 0; col < panel_font::WIDTH; ++col) {
+                if (!panel_font::dot(g, r, col)) continue;
+                // The 40 dots run row by row, left to right, shifted by one:
+                // dot n+1 is row n/5, column n%5, and dot 0 is the last
+                // (bottom-right) dot. Measured: with a wrap inside each row,
+                // the right column showed one row too high.
+                const uint8_t dot = (uint8_t)((r * 5 + col + 1) % 40);
+                rows[group][dot / 4] |= (uint8_t)(1 << ((dot % 4) * 2 + shift));
+            }
+        }
+    }
+    for (uint8_t g = 0; g < TEXT_GROUPS; ++g)
+        for (uint8_t i = 0; i < TEXT_BYTES; ++i) put(g, 1 + i, rows[g][i]);
+}
+
+void clear_text() { set_text(""); }
 
 void lamp_test() {
     for (uint8_t g = 0; g < DISPLAY_GROUPS; ++g)
