@@ -32,6 +32,7 @@ StatusMessage StatusMessage::createMessage(const uint8_t frame[BUFFER_LENGTH]) {
     // [CHANGED] Arduino word(high, low) instead of the hand-written be16().
     m.pitch    = word(frame[4], frame[5]);
     m.jogPulse = word(frame[8], frame[9]);
+    m.jogTouched = (frame[12] & 0x30) != 0;
     for (uint8_t i = 0; i < (uint8_t)Button::Count; ++i)
         if (bitRead(frame[BUTTON_POS[i].byte], BUTTON_POS[i].bit)) bitSet(m.buttonMask, i);
     return m;

@@ -282,11 +282,12 @@
         <options> <script-binding/> </options>
       </control>
       <control>
-        <!--jog_touch-->
+        <!--jog_touch (CDJAY: hand on the plate in Vinyl mode, see the script)-->
         <group>[Channel1]</group>
-        <key>scratch2_enable</key>
+        <key>PioneerCDJ850.jog_touch</key>
         <status>0X90</status>
         <midino>0X20</midino>
+        <options> <script-binding/> </options>
       </control>
       <control>
         <!--next_track-->
@@ -601,5 +602,117 @@
         <midino>0X3D</midino>
       </control>
 </controls>
+    <outputs>
+      <output>
+        <!--CDJAY: Play light-->
+        <group>[Channel1]</group>
+        <key>play_indicator</key>
+        <status>0x90</status>
+        <midino>0x00</midino>
+        <on>0x7F</on>
+        <off>0x00</off>
+        <minimum>0.5</minimum>
+      </output>
+      <output>
+        <!--CDJAY: Cue light-->
+        <group>[Channel1]</group>
+        <key>cue_indicator</key>
+        <status>0x90</status>
+        <midino>0x01</midino>
+        <on>0x7F</on>
+        <off>0x00</off>
+        <minimum>0.5</minimum>
+      </output>
+      <output>
+        <!--CDJAY: Rev light-->
+        <group>[Channel1]</group>
+        <key>reverse</key>
+        <status>0x90</status>
+        <midino>0x21</midino>
+        <on>0x7F</on>
+        <off>0x00</off>
+        <minimum>0.5</minimum>
+      </output>
+      <output>
+        <!--CDJAY: Cue In light (loop on)-->
+        <group>[Channel1]</group>
+        <key>loop_enabled</key>
+        <status>0x90</status>
+        <midino>0x06</midino>
+        <on>0x7F</on>
+        <off>0x00</off>
+        <minimum>0.5</minimum>
+      </output>
+      <output>
+        <!--CDJAY: Cue Out light (loop on)-->
+        <group>[Channel1]</group>
+        <key>loop_enabled</key>
+        <status>0x90</status>
+        <midino>0x07</midino>
+        <on>0x7F</on>
+        <off>0x00</off>
+        <minimum>0.5</minimum>
+      </output>
+      <output>
+        <!--CDJAY: Beat 1 light (hot cue 1 set)-->
+        <group>[Channel1]</group>
+        <key>hotcue_1_status</key>
+        <status>0x90</status>
+        <midino>0x18</midino>
+        <on>0x7F</on>
+        <off>0x00</off>
+        <minimum>0.5</minimum>
+      </output>
+      <output>
+        <!--CDJAY: Beat 2 light (hot cue 2 set)-->
+        <group>[Channel1]</group>
+        <key>hotcue_2_status</key>
+        <status>0x90</status>
+        <midino>0x19</midino>
+        <on>0x7F</on>
+        <off>0x00</off>
+        <minimum>0.5</minimum>
+      </output>
+      <output>
+        <!--CDJAY: Beat 4 light (hot cue 3 set)-->
+        <group>[Channel1]</group>
+        <key>hotcue_3_status</key>
+        <status>0x90</status>
+        <midino>0x1A</midino>
+        <on>0x7F</on>
+        <off>0x00</off>
+        <minimum>0.5</minimum>
+      </output>
+      <output>
+        <!--CDJAY: Beat 8 light (hot cue 4 set)-->
+        <group>[Channel1]</group>
+        <key>hotcue_4_status</key>
+        <status>0x90</status>
+        <midino>0x1C</midino>
+        <on>0x7F</on>
+        <off>0x00</off>
+        <minimum>0.5</minimum>
+      </output>
+      <output>
+        <!--CDJAY: MT light and MT mark-->
+        <group>[Channel1]</group>
+        <key>keylock</key>
+        <status>0x90</status>
+        <midino>0x11</midino>
+        <on>0x7F</on>
+        <off>0x00</off>
+        <minimum>0.5</minimum>
+      </output>
+      <output>
+        <!--CDJAY: deck playing: turns the jog ring-->
+        <group>[Channel1]</group>
+        <key>play</key>
+        <status>0xB0</status>
+        <midino>0x52</midino>
+        <on>0x7F</on>
+        <off>0x00</off>
+        <minimum>0.5</minimum>
+      </output>
+    </outputs>
   </controller>
 </MixxxMIDIPreset>

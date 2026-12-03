@@ -123,15 +123,10 @@ static_assert(sizeof(NOTE_FOR) == (size_t)Button::Count, "one note per button");
 #ifndef JOG_INVERT
 #define JOG_INVERT 0
 #endif
-// With the Vinyl state as the LED shows it, scratch came out with the LED off
-// and pitch bend with it on (checked on the panel with Mixxx, 2026-12-03), so
-// the jog mode is flipped against the LED. Set to 0 to undo.
+// 0: Vinyl LED on = scratch, off = pitch bend (normal). 1 flips the jog mode
+// against the LED. Tried on 2026-12-03 and reverted: 0 is right on the panel.
 #ifndef VINYL_INVERT
-#define VINYL_INVERT 1
-#endif
-// Vinyl mode: how long after the last jog movement scratch stays on.
-#ifndef JOG_RELEASE_MS
-#define JOG_RELEASE_MS 80
+#define VINYL_INVERT 0
 #endif
 // No valid frame for this long -> panel considered offline, notes released.
 #define PANEL_TIMEOUT_MS 500
@@ -155,32 +150,56 @@ static const uint8_t TEMPO_RANGE_WIDE = 3;
 #define DISP_GROUP_LIGHTS 5
 #define DISP_IDX_JOG      17
 struct Light { uint8_t index, bit; };
-static const Light LIGHT_PLAY  = {13, 5};
+// Lights switched by the firmware itself (Mixxx has no state for these).
 static const Light LIGHT_VINYL = {12, 4};
-static const Light LIGHT_MT    = {12, 3};
 static const Light LIGHT_WIDE  = {12, 2};
-// Lights that are on while their button is held.
+// Lights switched by Mixxx's output mappings (mixxx/Pioneer CDJ-850.midi.xml,
+// <outputs>): Note On ch 1 on the same note as the button's input,
+// 0x7F = on, 0x00 = off. So the panel matches Mixxx however a function was
+// switched (panel, mouse, keyboard).
+struct MixxxLight { uint8_t note; Light light; };
+static const MixxxLight MIXXX_LIGHTS[] = {
+    {0x00, {13, 5}},  // Play     play_indicator
+    {0x01, {13, 4}},  // Cue      cue_indicator
+    {0x21, {13, 3}},  // Rev      reverse
+    {0x06, {13, 2}},  // Cue In   loop_enabled
+    {0x07, {13, 6}},  // Cue Out  loop_enabled
+    {0x18, {12, 6}},  // Beat 1   hotcue_1_enabled
+    {0x19, {12, 7}},  // Beat 2   hotcue_2_enabled
+    {0x1A, {13, 0}},  // Beat 4   hotcue_3_enabled
+    {0x1C, {13, 1}},  // Beat 8   hotcue_4_enabled
+    {0x11, {12, 3}},  // MT       keylock
+};
+static const uint8_t MIXXX_LIGHT_COUNT = sizeof(MIXXX_LIGHTS) / sizeof(MIXXX_LIGHTS[0]);
+#define MIXXX_NOTE_KEYLOCK 0x11  // also switches the MT mark next to the tempo
+// Lights that are on while their button is held (no Mixxx state to show).
+// Quick Return: 12 bit 5 per AlejandroPerez92/cdj800spi.
+// Reloop: not documented there (its "Auxiliary7" is 13 bit 7).
+// Both confirmed on the CDJ-800 panel, 2026-12-02.
 struct HeldLight { Button button; Light light; };
 static const HeldLight HELD_LIGHTS[] = {
-    {Button::Cue,    {13, 4}}, {Button::Rev,   {13, 3}},
-    {Button::CueIn,  {13, 2}}, {Button::CueOut, {13, 6}},
-    {Button::Beat8,  {13, 1}}, {Button::Beat4, {13, 0}},
-    {Button::Beat2,  {12, 7}}, {Button::Beat1, {12, 6}},
-    // Quick Return: 12 bit 5 per AlejandroPerez92/cdj800spi.
-    // Reloop: not documented there (its "Auxiliary7" is 13 bit 7).
-    // Both confirmed on the CDJ-800 panel, 2026-12-02.
     {Button::QuickReturn, {12, 5}}, {Button::Reloop, {13, 7}},
 };
+
+// Incoming from Mixxx: deck 1 playing (127) or stopped (0). Turns the jog ring.
+#define MIDI_CC_DECK_PLAYING 0x52
+// Jog ring while the deck plays: 135 positions per turn, one turn per 1.8 s
+// (33 1/3 rpm, like a record) -> one step every 13 ms.
+#define JOG_RING_STEP_MS     13
 
 // --- state -----------------------------------------------------------------
 static uint32_t last_buttons = 0;
 static uint16_t last_jog_pulse = 0;
 static bool     panel_online = false;
-static bool     jog_touched = false;   // scratch active (Vinyl on + jog moving)
-static unsigned long last_jog_move_ms = 0, last_frame_ms = 0;
+static bool     jog_touched = false;   // scratch active (Vinyl on + hand on the plate)
+static unsigned long last_frame_ms = 0;
 
-static bool     playing = false, vinyl = false, master_tempo = false;
+static uint16_t mixxx_lights = 0;       // one bit per MIXXX_LIGHTS entry
+static bool     deck_playing = false;   // Mixxx's play state (jog ring)
+static bool     master_tempo = false;   // Mixxx's keylock (MT mark)
+static bool     vinyl = false;
 static int      jog_ring = 1;           // 1..135
+static unsigned long last_ring_step_ms = 0;
 static float    base_bpm = DEFAULT_BASE_BPM;
 static uint8_t  tempo_range = 0;        // index into TEMPO_RANGES (starts at +-6 %)
 static int16_t  tempo_hundredths = 0;
@@ -202,13 +221,11 @@ static void set_jog_ring(uint8_t pos) {
 }
 
 static void update_lights(uint32_t buttons) {
-    // [CHANGED] One loop over HELD_LIGHTS + Arduino bitRead() replaces eight
-    // separate set_light() calls and the held() lambda.
+    for (uint8_t i = 0; i < MIXXX_LIGHT_COUNT; ++i)
+        set_light(MIXXX_LIGHTS[i].light, bitRead(mixxx_lights, i));
     for (const HeldLight &h : HELD_LIGHTS)
         set_light(h.light, bitRead(buttons, (uint8_t)h.button));
-    set_light(LIGHT_PLAY, playing);
     set_light(LIGHT_VINYL, vinyl);
-    set_light(LIGHT_MT, master_tempo);
     set_light(LIGHT_WIDE, tempo_range == TEMPO_RANGE_WIDE);
 }
 
@@ -303,10 +320,31 @@ static void send_tempo(void) {
     MIDI.sendControlChange(MIDI_CC_TEMPO_LSB, (uint8_t)(v & 0x7F), MIDI_CH);
 }
 
-// BPM from Mixxx: latch the high byte, apply on the low byte.
+// Lights from Mixxx's output mappings. The MIDI Library delivers a Note On
+// with velocity 0 to the Note Off handler (HandleNullVelocityNoteOnAsNoteOff),
+// so the two handlers are "on" and "off".
+static void set_light_from_mixxx(byte channel, byte note, bool on) {
+    if (channel != MIDI_CH) return;
+    for (uint8_t i = 0; i < MIXXX_LIGHT_COUNT; ++i) {
+        if (MIXXX_LIGHTS[i].note != note) continue;
+        bitWrite(mixxx_lights, i, on);
+        set_light(MIXXX_LIGHTS[i].light, on);
+    }
+    if (note == MIXXX_NOTE_KEYLOCK && master_tempo != on) {
+        master_tempo = on;
+        display_dirty = true;
+        refresh_display();
+    }
+}
+static void on_note_on(byte channel, byte note, byte) { set_light_from_mixxx(channel, note, true); }
+static void on_note_off(byte channel, byte note, byte) { set_light_from_mixxx(channel, note, false); }
+
+// CCs from Mixxx: play state, and the BPM (latch the high byte, apply on the low byte).
 static void on_midi_cc(byte channel, byte cc, byte value) {
     if (channel != MIDI_CH) return;
-    if (cc == MIDI_CC_BPM_MSB) {
+    if (cc == MIDI_CC_DECK_PLAYING) {
+        deck_playing = value > 0;
+    } else if (cc == MIDI_CC_BPM_MSB) {
         host_bpm_msb = value;
     } else if (cc == MIDI_CC_BPM_LSB) {
         host_bpm10 = (host_bpm_msb << 7) | value;
@@ -333,10 +371,9 @@ static void release_all(void) {
 
 static void on_button_down(Button btn) {
     switch (btn) {
-        case Button::Play:  playing = !playing; break;
-        case Button::Cue:   playing = false; break;  // CDJ cue: jump back and pause
+        // Play, Cue, Master Tempo: no local state. The note goes to Mixxx, and
+        // Mixxx's answer (on_note_on / on_note_off) sets the lights and MT.
         case Button::Vinyl: vinyl = !vinyl; break;
-        case Button::MasterTempo: master_tempo = !master_tempo; display_dirty = true; break;
         case Button::Tempo:
             tempo_range = (tempo_range + 1) % TEMPO_RANGE_COUNT;
             display_dirty = true;
@@ -364,13 +401,11 @@ static void handle_cdj_packet(const StatusMessage &msg) {
     const int16_t delta = (int16_t)(msg.jogPulse - last_jog_pulse);
     last_jog_pulse = msg.jogPulse;
 
-    // Vinyl ON  -> scratch: Note 0x20 held while the jog turns, movement on CC 0x10.
-    // Vinyl OFF -> pitch bend / nudge on CC 0x30. The touch sensor is not
-    // decoded yet, so jog movement stands in for "hand on the plate".
-    const unsigned long now = millis();
-    if (panel_online && delta != 0) last_jog_move_ms = now;
+    // Vinyl ON  -> hand on the plate: Note 0x20 held (Mixxx stops the track,
+    //              like a record), movement on CC 0x10 scratches.
+    // Vinyl OFF -> pitch bend / nudge on CC 0x30; the plate is ignored.
     const bool scratch_mode = VINYL_INVERT ? !vinyl : vinyl;
-    const bool touched = scratch_mode && last_jog_move_ms != 0 && now - last_jog_move_ms < JOG_RELEASE_MS;
+    const bool touched = panel_online && scratch_mode && msg.jogTouched;
     if (touched != jog_touched) {
         jog_touched = touched;
         send_note(MIDI_NOTE_JOG_TOUCH, touched);
@@ -397,6 +432,19 @@ static void handle_cdj_packet(const StatusMessage &msg) {
 // [CHANGED] Serial.readStringUntil() + String methods (trim, startsWith,
 // substring, toFloat, toInt) replace the hand-written character buffer and
 // sscanf() parsing.
+// "jogmon": print frame byte 3 and byte 12 (jog flags) whenever they change,
+// to find the jog touch sensor bit.
+static bool jogmon = false;
+static uint8_t jogmon_b3 = 0xFF, jogmon_b12 = 0xFF;
+static void jogmon_frame(const uint8_t *frame) {
+    if (!jogmon) return;
+    const uint8_t b12 = frame[12] & ~0xC0;  // without moving / direction
+    if (frame[3] == jogmon_b3 && b12 == jogmon_b12) return;
+    jogmon_b3 = frame[3]; jogmon_b12 = b12;
+    Serial.printf("%lu byte3=%02X byte12=%02X (full %02X)\n",
+                  millis(), frame[3], b12, frame[12]);
+}
+
 static void poll_serial(void) {
     if (!Serial.available()) return;
     String line = Serial.readStringUntil('\n');
@@ -449,8 +497,11 @@ static void poll_serial(void) {
                           (unsigned long)wd_resets, wd_reset ? "this boot" : "earlier",
                           STAGE_NAMES[st], wd_in_irq ? " (inside the transport timer interrupt)" : "");
         }
+    } else if (line == "jogmon") {
+        jogmon = !jogmon; jogmon_b3 = jogmon_b12 = 0xFF;
+        Serial.println(jogmon ? "jog monitor on" : "jog monitor off");
     } else if (line.length()) {
-        Serial.println("commands: bpm <value> | track <n> | lamp | clear | status | text <s> | textoff | set <g> <i> <hex>");
+        Serial.println("commands: bpm <value> | track <n> | lamp | clear | status | text <s> | textoff | set <g> <i> <hex> | jogmon");
     }
 }
 
@@ -466,7 +517,10 @@ void setup() {
     TinyUSBDevice.setProductDescriptor("PIONEER CDJ-850");
     usb_midi.setStringDescriptor("PIONEER CDJ-850 MIDI");
     MIDI.setHandleControlChange(on_midi_cc);
+    MIDI.setHandleNoteOn(on_note_on);
+    MIDI.setHandleNoteOff(on_note_off);
     MIDI.begin(MIDI_CHANNEL_OMNI);
+    MIDI.turnThruOff();  // don't echo Mixxx's messages back to it
     Serial.begin(115200);
     Serial.setTimeout(50);  // readStringUntil() gives up after 50 ms without '\n'
 
@@ -504,13 +558,16 @@ void loop() {
     TinyUSBDevice.task();
 #endif
     stage(STAGE_MIDI_READ);
-    MIDI.read();
+    // Read everything Mixxx has sent, not one message per loop: light and BPM
+    // bursts otherwise queue up behind each other. Capped to keep the loop short.
+    for (uint8_t n = 0; n < 32 && MIDI.read(); ++n) {}
     const unsigned long now = millis();
 
     uint8_t frame[BUFFER_LENGTH];
     stage(STAGE_READ_FRAME);
     if (pico_spi_slave_read_frame(frame)) {  // [CHANGED] only valid frames arrive here
         stage(STAGE_HANDLE_PACKET);
+        jogmon_frame(frame);
         handle_cdj_packet(StatusMessage::createMessage(frame));
         last_frame_ms = now;
         panel_online = true;
@@ -526,6 +583,13 @@ void loop() {
     poll_serial();
 
     stage(STAGE_LED);
+    // Jog ring turns while Mixxx plays deck 1, like a record.
+    if (deck_playing && now - last_ring_step_ms >= JOG_RING_STEP_MS) {
+        last_ring_step_ms = now;
+        jog_ring = jog_ring % 135 + 1;
+        set_jog_ring((uint8_t)jog_ring);
+    }
+
     // Onboard LED: steady when the panel talks to us, slow blink otherwise.
     digitalWrite(PIN_STATUS_LED, panel_online || (now / 500) % 2);
 }

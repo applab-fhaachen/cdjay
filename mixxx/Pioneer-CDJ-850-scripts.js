@@ -73,9 +73,35 @@ PioneerCDJ850.jog_wheel = function(channel, control, value, status, group) {
     engine.setValue(group,'jog',value);
 };
 
+// CDJAY: Vinyl mode. Note 0x20 = hand on the jog plate (the CDJ-800's touch
+// sensor). While it is held the track stops and follows the plate, like a
+// record; on release it plays on. Jog pulses per turn: the jog ring has 135
+// positions and moves one per pulse.
+PioneerCDJ850.JOG_TICKS_PER_TURN = 135;
+
+PioneerCDJ850.deck_number = function(group) {
+    return parseInt(group.substring(8, group.length - 1));   // "[Channel1]" -> 1
+};
+
+PioneerCDJ850.jog_touch = function(channel, control, value, status, group) {
+    var deck = PioneerCDJ850.deck_number(group);
+    if (value > 0) {
+        var alpha = 1.0 / 8;
+        engine.scratchEnable(deck, PioneerCDJ850.JOG_TICKS_PER_TURN, 33 + 1 / 3,
+                             alpha, alpha / 32);
+    } else {
+        engine.scratchDisable(deck);
+    }
+};
+
 PioneerCDJ850.jog_scratch = function(channel, control, value, status, group) {
-    value = (value-0x40) / PioneerCDJ850.scratch_sensitivity;
-    engine.setValue(group,'jog',value);
+    var deck = PioneerCDJ850.deck_number(group);
+    var ticks = (value - 0x40) / PioneerCDJ850.scratch_sensitivity;
+    if (engine.isScratching(deck)) {
+        engine.scratchTick(deck, ticks);
+    } else {
+        engine.setValue(group, 'jog', ticks);
+    }
 };
 
 PioneerCDJ850.select_track_knob = function(channel, control, value, status, group) {

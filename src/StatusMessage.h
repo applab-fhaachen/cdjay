@@ -10,7 +10,9 @@
 //   byte  6..7   pitch reference
 //   byte  8..9   jog counter (wraps at 16 bit)
 //   byte 10..11  jog speed
-//   byte 12      jog flags (0x80 moving, 0x40 direction)
+//   byte 12      jog flags (0x80 moving, 0x40 direction, 0x10 + 0x20 plate
+//                pressed: both set while a hand presses the top plate,
+//                measured on the panel 2026-12-03)
 //   byte 14..18  buttons
 //   byte 19      checksum
 //
@@ -40,6 +42,7 @@ public:
 
     uint32_t buttonMask = 0;
     uint16_t pitch = 0, jogPulse = 0;
+    bool     jogTouched = false;   // hand on the jog plate (byte 12, 0x30)
     // [CHANGED] touch, pitchReference, jogSpeed, jogFlags removed: only the
     // debug report read them. Their positions are in the byte map above.
 };
