@@ -123,6 +123,12 @@ static_assert(sizeof(NOTE_FOR) == (size_t)Button::Count, "one note per button");
 #ifndef JOG_INVERT
 #define JOG_INVERT 0
 #endif
+// With the Vinyl state as the LED shows it, scratch came out with the LED off
+// and pitch bend with it on (checked on the panel with Mixxx, 2026-12-03), so
+// the jog mode is flipped against the LED. Set to 0 to undo.
+#ifndef VINYL_INVERT
+#define VINYL_INVERT 1
+#endif
 // Vinyl mode: how long after the last jog movement scratch stays on.
 #ifndef JOG_RELEASE_MS
 #define JOG_RELEASE_MS 80
@@ -363,7 +369,8 @@ static void handle_cdj_packet(const StatusMessage &msg) {
     // decoded yet, so jog movement stands in for "hand on the plate".
     const unsigned long now = millis();
     if (panel_online && delta != 0) last_jog_move_ms = now;
-    const bool touched = vinyl && last_jog_move_ms != 0 && now - last_jog_move_ms < JOG_RELEASE_MS;
+    const bool scratch_mode = VINYL_INVERT ? !vinyl : vinyl;
+    const bool touched = scratch_mode && last_jog_move_ms != 0 && now - last_jog_move_ms < JOG_RELEASE_MS;
     if (touched != jog_touched) {
         jog_touched = touched;
         send_note(MIDI_NOTE_JOG_TOUCH, touched);
