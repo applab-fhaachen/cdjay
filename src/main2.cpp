@@ -24,6 +24,7 @@
 #include "StatusMessage.h"
 #include "PicoTransport.h"
 #include "PanelDisplay.h"
+#include <iterator>   // std::size
 
 Adafruit_USBD_MIDI usb_midi;
 MIDI_CREATE_INSTANCE(Adafruit_USBD_MIDI, usb_midi, MIDI);
@@ -76,6 +77,15 @@ static_assert(sizeof(NOTE_FOR) == (size_t)Button::Count, "one note per button");
 #define MIDI_CC_TEMPO        0x1D  // rate
 #define MIDI_CC_JOG          0x30  // jog_wheel (pitch bend), relative around 0x40
 #define MIDI_CC_JOG_SCRATCH  0x10  // jog_scratch, relative around 0x40
+// Incoming from Mixxx (mixxx/CDJay-scripts.js): deck 1 BPM x 10 as a 14-bit
+// value, MSB first. The LSB message applies it. 0 = no track loaded.
+#define MIDI_CC_BPM_MSB      0x50
+#define MIDI_CC_BPM_LSB      0x51
+// Incoming from Mixxx: deck 1 is playing (127) or stopped (0). Turns the jog ring.
+#define MIDI_CC_DECK_PLAYING 0x52
+// Jog ring while the deck plays: 135 positions per turn, one turn per 1.8 s
+// (33 1/3 rpm, like a record) -> one step every 13 ms.
+#define JOG_RING_STEP_MS     13
 
 // Raw pitch fader endpoints, measured on the CDJ-800 panel, 2026-11-18.
 #ifndef PITCH_RAW_MIN
@@ -116,18 +126,25 @@ static const uint8_t TEMPO_RANGE_WIDE = 3;
 #define DISP_GROUP_LIGHTS 5
 #define DISP_IDX_JOG      17
 struct Light { uint8_t index, bit; };
-static const Light LIGHT_PLAY  = {13, 5};
+// Lights switched by the firmware itself (Mixxx has no state for these).
 static const Light LIGHT_VINYL = {12, 4};
-static const Light LIGHT_MT    = {12, 3};
 static const Light LIGHT_WIDE  = {12, 2};
-// Lights that are on while their button is held.
-struct HeldLight { Button button; Light light; };
-static const HeldLight HELD_LIGHTS[] = {
-    {Button::Cue,    {13, 4}}, {Button::Rev,   {13, 3}},
-    {Button::CueIn,  {13, 2}}, {Button::CueOut, {13, 6}},
-    {Button::Beat8,  {13, 1}}, {Button::Beat4, {13, 0}},
-    {Button::Beat2,  {12, 7}}, {Button::Beat1, {12, 6}},
+// Lights switched by Mixxx's output mappings (mixxx/CDJay CDJ-850.midi.xml):
+// Note On ch 1 on the same note as the button's input, 0x7F = on, 0x00 = off.
+struct MixxxLight { uint8_t note; Light light; };
+static const MixxxLight MIXXX_LIGHTS[] = {
+    {0x00, {13, 5}},  // Play     play_indicator
+    {0x01, {13, 4}},  // Cue      cue_indicator
+    {0x21, {13, 3}},  // Rev      reverse
+    {0x06, {13, 2}},  // Cue In   loop_enabled
+    {0x07, {13, 6}},  // Cue Out  loop_enabled
+    {0x18, {12, 6}},  // Beat 1   hotcue_1_enabled
+    {0x19, {12, 7}},  // Beat 2   hotcue_2_enabled
+    {0x1A, {13, 0}},  // Beat 4   hotcue_3_enabled
+    {0x1C, {13, 1}},  // Beat 8   hotcue_4_enabled
+    {0x11, {12, 3}},  // MT       keylock
 };
+#define MIXXX_NOTE_KEYLOCK 0x11  // also switches the MT mark next to the tempo
 
 // --- state -----------------------------------------------------------------
 static uint32_t last_buttons = 0;
@@ -137,8 +154,14 @@ static bool     panel_online = false;
 static bool     jog_touched = false;   // scratch active (Vinyl on + jog moving)
 static unsigned long last_jog_move_ms = 0, last_frame_ms = 0;
 
-static bool     playing = false, vinyl = false, master_tempo = false;
+// Play, lights and keylock come from Mixxx, so the panel matches Mixxx
+// however a function was switched (panel, mouse, keyboard).
+static uint16_t mixxx_lights = 0;       // one bit per MIXXX_LIGHTS entry
+static bool     deck_playing = false;   // Mixxx's play state (jog ring)
+static bool     master_tempo = false;   // Mixxx's keylock (MT mark)
+static bool     vinyl = false;
 static int      jog_ring = 1;           // 1..135
+static unsigned long last_ring_step_ms = 0;
 static float    base_bpm = DEFAULT_BASE_BPM;
 static uint8_t  tempo_range = 0;        // index into TEMPO_RANGES (starts at +-6 %)
 static int16_t  tempo_hundredths = 0;
@@ -146,6 +169,10 @@ static uint16_t track_number = 1;
 static bool     display_dirty = true;
 static int16_t  shown_tempo = INT16_MIN;
 static int      shown_bpm = -1;
+// BPM from Mixxx x 10. 0 = blank (start-up, no track); -1 = manual base_bpm
+// set with the "bpm" serial command.
+static int      mixxx_bpm_x10 = 0;
+static uint8_t  mixxx_bpm_msb = 0;
 
 // --- panel output ------------------------------------------------------------
 static void set_light(const Light &l, bool on) {
@@ -159,14 +186,10 @@ static void set_jog_ring(uint8_t pos) {
         pico_spi_slave_set_display_byte(g, DISP_IDX_JOG, pos);
 }
 
-static void update_lights(uint32_t buttons) {
-    // [CHANGED] One loop over HELD_LIGHTS + Arduino bitRead() replaces eight
-    // separate set_light() calls and the held() lambda.
-    for (const HeldLight &h : HELD_LIGHTS)
-        set_light(h.light, bitRead(buttons, (uint8_t)h.button));
-    set_light(LIGHT_PLAY, playing);
+static void update_lights(void) {
+    for (uint8_t i = 0; i < std::size(MIXXX_LIGHTS); ++i)
+        set_light(MIXXX_LIGHTS[i].light, bitRead(mixxx_lights, i));
     set_light(LIGHT_VINYL, vinyl);
-    set_light(LIGHT_MT, master_tempo);
     set_light(LIGHT_WIDE, tempo_range == TEMPO_RANGE_WIDE);
 }
 
@@ -175,8 +198,9 @@ static int16_t tempo_from_pitch(uint16_t raw) {
     const long range = TEMPO_RANGES[tempo_range];
     // [CHANGED] Arduino constrain() + map() replace the manual scaling.
     const long p = constrain((long)raw, (long)PITCH_RAW_MIN, (long)PITCH_RAW_MAX);
-    long h = PITCH_INVERT ? map(p, PITCH_RAW_MIN, PITCH_RAW_MAX, -range, range)
-                          : map(p, PITCH_RAW_MIN, PITCH_RAW_MAX, range, -range);
+    // The display ignores PITCH_INVERT: that flag only compensates for Mixxx's
+    // inverted rate control and flipped the sign shown on the panel.
+    long h = map(p, PITCH_RAW_MIN, PITCH_RAW_MAX, range, -range);
     if (labs(h) * 100L < range) h = 0;  // snap the middle to exactly 0.00 %
     // Same steps as the CDJ-800 shows: 0.02 % at +-6, 0.05 % at +-10/16, 0.5 % wide.
     const long step = range <= 600 ? 2 : range <= 1600 ? 5 : 50;
@@ -184,12 +208,19 @@ static int16_t tempo_from_pitch(uint16_t raw) {
 }
 
 static void refresh_display(void) {
-    const int bpm = (int)lroundf(base_bpm * (10000.0f + tempo_hundredths) / 10000.0f);
+    // Mixxx sends the deck's current BPM (track BPM with the rate applied), so
+    // with the fader at 0 the panel shows the track's original BPM. The field
+    // stays blank until Mixxx sends one; base_bpm is only used after the
+    // "bpm" serial command.
+    const int bpm = mixxx_bpm_x10 >= 0
+        ? (mixxx_bpm_x10 + 5) / 10
+        : (int)lroundf(base_bpm * (10000.0f + tempo_hundredths) / 10000.0f);
     if (!display_dirty && bpm == shown_bpm && tempo_hundredths == shown_tempo) return;
     display_dirty = false;
     shown_bpm = bpm;
     shown_tempo = tempo_hundredths;
-    panel_display::set_bpm((uint16_t)max(bpm, 0));
+    if (mixxx_bpm_x10 == 0) panel_display::clear_bpm();  // no track loaded
+    else panel_display::set_bpm((uint16_t)max(bpm, 0));
     panel_display::set_tempo(tempo_hundredths, tempo_range == TEMPO_RANGE_WIDE, master_tempo);
     panel_display::set_track(track_number);
 }
@@ -202,21 +233,56 @@ static void send_note(uint8_t note, bool down) {
     MIDI.sendNoteOn(note, down ? 127 : 0, MIDI_CH);
 }
 
+// Lights from Mixxx's output mappings. The MIDI Library already delivers a
+// Note On with velocity 0 to the Note Off handler
+// (HandleNullVelocityNoteOnAsNoteOff), so the two handlers are "on" and "off".
+static void set_led_from_mixxx(byte channel, byte note, bool on) {
+    if (channel != MIDI_CH) return;
+    for (uint8_t i = 0; i < std::size(MIXXX_LIGHTS); ++i) {
+        if (MIXXX_LIGHTS[i].note != note) continue;
+        bitWrite(mixxx_lights, i, on);
+        set_light(MIXXX_LIGHTS[i].light, on);
+    }
+    if (note == MIXXX_NOTE_KEYLOCK && master_tempo != on) {
+        master_tempo = on;
+        display_dirty = true;
+        refresh_display();
+    }
+}
+static void on_note_on(byte channel, byte note, byte) { set_led_from_mixxx(channel, note, true); }
+static void on_note_off(byte channel, byte note, byte) { set_led_from_mixxx(channel, note, false); }
+
+// CCs from Mixxx: play state, and the BPM as a 14-bit value on two CCs,
+// MSB first, applied on the LSB.
+static void on_control_change(byte channel, byte cc, byte value) {
+    if (channel != MIDI_CH) return;
+    if (cc == MIDI_CC_DECK_PLAYING) {
+        deck_playing = value > 0;
+    } else if (cc == MIDI_CC_BPM_MSB) {
+        mixxx_bpm_msb = value;
+    } else if (cc == MIDI_CC_BPM_LSB) {
+        const int v = (mixxx_bpm_msb << 7) | value;
+        if (v != mixxx_bpm_x10) {
+            mixxx_bpm_x10 = v;
+            display_dirty = true;
+            refresh_display();
+        }
+    }
+}
+
 static void release_all(void) {
     for (uint8_t i = 0; i < (uint8_t)Button::Count; ++i)
         if (bitRead(last_buttons, i)) send_note(NOTE_FOR[i], false);  // [CHANGED] bitRead()
     last_buttons = 0;
     if (jog_touched) send_note(MIDI_NOTE_JOG_TOUCH, false);
     jog_touched = false;
-    update_lights(0);
 }
 
 static void on_button_down(Button btn) {
     switch (btn) {
-        case Button::Play:  playing = !playing; break;
-        case Button::Cue:   playing = false; break;  // CDJ cue: jump back and pause
+        // Play / Cue: no local state. The note goes to Mixxx, and Mixxx's
+        // answer (on_note_on / on_note_off) sets the lights.
         case Button::Vinyl: vinyl = !vinyl; break;
-        case Button::MasterTempo: master_tempo = !master_tempo; display_dirty = true; break;
         case Button::Tempo:
             tempo_range = (tempo_range + 1) % TEMPO_RANGE_COUNT;
             display_dirty = true;
@@ -237,7 +303,7 @@ static void handle_cdj_packet(const StatusMessage &msg) {
         send_note(NOTE_FOR[i], down);
         if (down) on_button_down((Button)i);
     }
-    if (changed) update_lights(buttons);
+    if (changed) update_lights();  // Vinyl / WIDE may have changed
     last_buttons = buttons;
 
     // Jog: the counter wraps at 16 bit; the signed cast handles that.
@@ -291,7 +357,8 @@ static void poll_serial(void) {
     if (line.startsWith("bpm ")) {
         const float b = line.substring(4).toFloat();
         if (b > 0.0f && b < 400.0f) {
-            base_bpm = b; display_dirty = true; refresh_display();
+            base_bpm = b; mixxx_bpm_x10 = -1;  // manual BPM until Mixxx sends again
+            display_dirty = true; refresh_display();
             Serial.printf("base BPM = %.1f\n", base_bpm);
         } else {
             Serial.println("bpm must be 1..399");
@@ -321,6 +388,10 @@ void setup() {
     TinyUSBDevice.setProductDescriptor("PIONEER CDJ-850");
     usb_midi.setStringDescriptor("PIONEER CDJ-850 MIDI");
     MIDI.begin(MIDI_CHANNEL_OMNI);
+    MIDI.turnThruOff();  // don't echo Mixxx's messages back to it
+    MIDI.setHandleControlChange(on_control_change);
+    MIDI.setHandleNoteOn(on_note_on);
+    MIDI.setHandleNoteOff(on_note_off);
     Serial.begin(115200);
     Serial.setTimeout(50);  // readStringUntil() gives up after 50 ms without '\n'
 
@@ -334,7 +405,7 @@ void setup() {
 
     pico_spi_slave_init();
     set_jog_ring((uint8_t)jog_ring);
-    update_lights(0);
+    update_lights();
     refresh_display();
 }
 
@@ -358,6 +429,13 @@ void loop() {
     }
 
     poll_serial();
+
+    // Jog ring turns while Mixxx plays deck 1, like a record.
+    if (deck_playing && now - last_ring_step_ms >= JOG_RING_STEP_MS) {
+        last_ring_step_ms = now;
+        jog_ring = jog_ring % 135 + 1;
+        set_jog_ring((uint8_t)jog_ring);
+    }
 
     // Onboard LED: steady when the panel talks to us, slow blink otherwise.
     digitalWrite(PIN_STATUS_LED, panel_online || (now / 500) % 2);
