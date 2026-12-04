@@ -1954,10 +1954,6 @@
 		)
 		(instances
 			(project "CDJ-800"
-				(path "/ea09439c-33b9-46b1-8bd4-4c5ee59cf74d"
-					(reference "C2")
-					(unit 1)
-				)
 				(path "/ea09439c-33b9-46b1-8bd4-4c5ee59cf74d/b8be1354-911a-461c-a5e0-511a0c30ce92"
 					(reference "C2")
 					(unit 1)
