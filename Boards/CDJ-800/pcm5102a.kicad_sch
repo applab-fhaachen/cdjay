@@ -1613,7 +1613,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder"
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
 			(at 191.4652 87.63 0)
 			(hide yes)
 			(show_name no)
@@ -1695,7 +1695,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_Tantalum_SMD:CP_EIA-6032-15_Kemet-U_HandSolder"
+		(property "Footprint" "Capacitor_SMD:CP_Elec_6.3x5.8"
 			(at 106.3752 74.93 0)
 			(hide yes)
 			(show_name no)
@@ -1913,7 +1913,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_Tantalum_SMD:CP_EIA-6032-15_Kemet-U_HandSolder"
+		(property "Footprint" "Capacitor_SMD:CP_Elec_6.3x5.8"
 			(at 169.8752 74.93 0)
 			(hide yes)
 			(show_name no)
@@ -1995,7 +1995,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_Tantalum_SMD:CP_EIA-6032-15_Kemet-U_HandSolder"
+		(property "Footprint" "Capacitor_SMD:CP_Elec_6.3x5.8"
 			(at 166.0652 107.95 0)
 			(hide yes)
 			(show_name no)
@@ -2077,7 +2077,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_Tantalum_SMD:CP_EIA-6032-15_Kemet-U_HandSolder"
+		(property "Footprint" "Capacitor_SMD:CP_Elec_6.3x5.8"
 			(at 169.8752 63.5 0)
 			(hide yes)
 			(show_name no)
@@ -2403,7 +2403,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder"
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
 			(at 191.4652 107.95 0)
 			(hide yes)
 			(show_name no)
