@@ -21,7 +21,6 @@
 #include <Arduino.h>
 #include <Adafruit_TinyUSB.h>
 #include <MIDI.h>
-#include <OneButton.h>   // long press of the TIME MODE + TEXT MODE combo
 #include "StatusMessage.h"
 #include "PicoTransport.h"
 #include "PanelDisplay.h"
@@ -88,10 +87,10 @@ static_assert(sizeof(NOTE_FOR) == (size_t)Button::Count, "one note per button");
 // (33 1/3 rpm, like a record) -> one step every 13 ms.
 #define JOG_RING_STEP_MS     13
 
-// Browse mode: hold TIME MODE + TEXT MODE to open/close the track list.
+// Browse mode: press MEMORY to open/close the track list. (TIME MODE + TEXT
+// MODE held together cannot work: the panel never reports both at once.)
 // The jog then scrolls Mixxx's library like the real CDJ-850 browse knob,
 // and Play or Cue loads the selected track into deck 1.
-#define BROWSE_HOLD_MS          500
 #define BROWSE_PULSES_PER_STEP  8     // jog pulses per list entry (lower = faster)
 #define MIDI_CC_BROWSE          0x4F  // select_track_knob: +1..+30 = 0x01..0x1E, -1..-30 = 0x7F..0x62
 #define MIDI_NOTE_LOAD          0x33  // LoadSelectedTrack (browse knob push)
@@ -172,9 +171,9 @@ static bool     master_tempo = false;   // Mixxx's keylock (MT mark)
 static bool     vinyl = false;
 static int      jog_ring = 1;           // 1..135
 static unsigned long last_ring_step_ms = 0;
-// Browse mode (TIME MODE + TEXT MODE held).
-static OneButton browse_combo;          // virtual button: fed with "both held" in tick()
+// Browse mode (MEMORY).
 static bool      browsing = false;
+static uint32_t  load_release_pending = 0;  // Play / Cue that loaded a track
 static uint16_t  browse_pos = 1;        // position shown in the track field
 static int       browse_pulses = 0;     // jog pulses not yet turned into a list step
 static float    base_bpm = DEFAULT_BASE_BPM;
@@ -326,12 +325,23 @@ static void handle_cdj_packet(const StatusMessage &msg) {
         if (!bitRead(changed, i)) continue;               // [CHANGED] bitRead()
         const bool down = bitRead(buttons, i);
         const Button btn = (Button)i;
+        if (btn == Button::Memory) {    // opens / closes browse mode
+            if (down) set_browse(!browsing);
+            continue;
+        }
         if (browsing && (btn == Button::Play || btn == Button::Cue)) {
             if (down) {                 // load the selected track, leave browse mode
                 send_note(MIDI_NOTE_LOAD, true);
                 send_note(MIDI_NOTE_LOAD, false);
                 set_browse(false);
+                bitSet(load_release_pending, i);
             }
+            continue;
+        }
+        // The Play / Cue press that loaded a track is not sent to Mixxx, so
+        // its release is swallowed too.
+        if (!down && bitRead(load_release_pending, i)) {
+            bitClear(load_release_pending, i);
             continue;
         }
         send_note(NOTE_FOR[i], down);
@@ -339,10 +349,6 @@ static void handle_cdj_packet(const StatusMessage &msg) {
     }
     if (changed) update_lights();  // Vinyl / WIDE may have changed
     last_buttons = buttons;
-
-    // OneButton handles the hold time; it only needs the combined level.
-    browse_combo.tick(bitRead(buttons, (uint8_t)Button::TimeMode) &&
-                      bitRead(buttons, (uint8_t)Button::TextMode));
 
     // Jog: the counter wraps at 16 bit; the signed cast handles that.
     const int16_t delta = (int16_t)(msg.jogPulse - last_jog_pulse);
@@ -443,8 +449,6 @@ void setup() {
     MIDI.setHandleNoteOn(on_note_on);
     MIDI.setHandleNoteOff(on_note_off);
 
-    browse_combo.setPressMs(BROWSE_HOLD_MS);
-    browse_combo.attachLongPressStart([] { set_browse(!browsing); });
     Serial.begin(115200);
     Serial.setTimeout(50);  // readStringUntil() gives up after 50 ms without '\n'
 

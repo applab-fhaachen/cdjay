@@ -32,3 +32,10 @@ CDJay.init = function(id, debugging) {
 CDJay.shutdown = function() {
     CDJay.sendBpm(0);                // blank the BPM field when Mixxx closes
 };
+
+// Browse mode (MEMORY on the panel): Note 0x34 127 = open, 0 = close the big
+// library view. Set explicitly, since a plain mapping treats the control as a
+// toggle and ignores the 0 ("release"), so the view never closed.
+CDJay.showLibrary = function(channel, control, value) {
+    engine.setValue("[Skin]", "show_maximized_library", value > 0 ? 1 : 0);
+};

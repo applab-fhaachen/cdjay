@@ -540,9 +540,10 @@
       <control>
         <!--browse mode on/off: big library view (TIME MODE + TEXT MODE held)-->
         <group>[Skin]</group>
-        <key>show_maximized_library</key>
+        <key>CDJay.showLibrary</key>
         <status>0x90</status>
         <midino>0x34</midino>
+        <options> <script-binding/> </options>
       </control>
       <control>
         <!--FOLDER >: next library pane (sidebar -> track list)-->
