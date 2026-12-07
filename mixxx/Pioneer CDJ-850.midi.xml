@@ -544,11 +544,12 @@
         <options> <script-binding/> </options>
       </control>
       <control>
-        <!--jog_touch-->
+        <!--jog_touch (CDJAY: hand on the plate in Vinyl mode, see the script)-->
         <group>[Channel2]</group>
-        <key>scratch2_enable</key>
+        <key>PioneerCDJ850.jog_touch</key>
         <status>0X91</status>
         <midino>0X20</midino>
+        <options> <script-binding/> </options>
       </control>
       <control>
         <!--next_track-->
@@ -600,6 +601,78 @@
         <key>cue_default</key>
         <status>0X90</status>
         <midino>0X3D</midino>
+      </control>
+      <!-- CDJAY browse mode (MEMORY on the panel, see src/main2.cpp).
+           Scrolling and loading reuse the CDJ-850 browse knob: CC 0x4F
+           select_track_knob and Note 0x33 LoadSelectedTrack. -->
+      <control>
+        <!--browse mode on/off: big library view (127 = open, 0 = close)-->
+        <group>[Skin]</group>
+        <key>PioneerCDJ850.show_library</key>
+        <status>0x90</status>
+        <midino>0x34</midino>
+        <options> <script-binding/> </options>
+      </control>
+      <control>
+        <!--FOLDER >: next library pane (sidebar -> track list)-->
+        <group>[Library]</group>
+        <key>MoveFocusForward</key>
+        <status>0x90</status>
+        <midino>0x73</midino>
+      </control>
+      <control>
+        <!--FOLDER <: previous library pane (track list -> sidebar)-->
+        <group>[Library]</group>
+        <key>MoveFocusBackward</key>
+        <status>0x90</status>
+        <midino>0x74</midino>
+      </control>
+      <!-- CDJAY: channel 2 (deck 2), same as channel 1 above -->
+      <control>
+        <!--CDJAY: CDJ tempo range in % (6, 10, 16, 100)-->
+        <group>[Channel2]</group>
+        <key>PioneerCDJ850.tempo_range</key>
+        <status>0XB1</status>
+        <midino>0X62</midino>
+        <options> <script-binding/> </options>
+      </control>
+      <control>
+        <!--CDJAY: exact tempo, high 7 bits-->
+        <group>[Channel2]</group>
+        <key>PioneerCDJ850.tempo_msb</key>
+        <status>0XB1</status>
+        <midino>0X63</midino>
+        <options> <script-binding/> </options>
+      </control>
+      <control>
+        <!--CDJAY: exact tempo, low 7 bits (applies the value)-->
+        <group>[Channel2]</group>
+        <key>PioneerCDJ850.tempo_lsb</key>
+        <status>0XB1</status>
+        <midino>0X64</midino>
+        <options> <script-binding/> </options>
+      </control>
+      <control>
+        <!--browse mode on/off: big library view (127 = open, 0 = close)-->
+        <group>[Skin]</group>
+        <key>PioneerCDJ850.show_library</key>
+        <status>0x91</status>
+        <midino>0x34</midino>
+        <options> <script-binding/> </options>
+      </control>
+      <control>
+        <!--FOLDER >: next library pane-->
+        <group>[Library]</group>
+        <key>MoveFocusForward</key>
+        <status>0x91</status>
+        <midino>0x73</midino>
+      </control>
+      <control>
+        <!--FOLDER <: previous library pane-->
+        <group>[Library]</group>
+        <key>MoveFocusBackward</key>
+        <status>0x91</status>
+        <midino>0x74</midino>
       </control>
 </controls>
     <outputs>
@@ -708,6 +781,117 @@
         <group>[Channel1]</group>
         <key>play</key>
         <status>0xB0</status>
+        <midino>0x52</midino>
+        <on>0x7F</on>
+        <off>0x00</off>
+        <minimum>0.5</minimum>
+      </output>
+      <!-- CDJAY: channel 2 (deck 2) lights and play state -->
+      <output>
+        <!--CDJAY: Play light-->
+        <group>[Channel2]</group>
+        <key>play_indicator</key>
+        <status>0x91</status>
+        <midino>0x00</midino>
+        <on>0x7F</on>
+        <off>0x00</off>
+        <minimum>0.5</minimum>
+      </output>
+      <output>
+        <!--CDJAY: Cue light-->
+        <group>[Channel2]</group>
+        <key>cue_indicator</key>
+        <status>0x91</status>
+        <midino>0x01</midino>
+        <on>0x7F</on>
+        <off>0x00</off>
+        <minimum>0.5</minimum>
+      </output>
+      <output>
+        <!--CDJAY: Rev light-->
+        <group>[Channel2]</group>
+        <key>reverse</key>
+        <status>0x91</status>
+        <midino>0x21</midino>
+        <on>0x7F</on>
+        <off>0x00</off>
+        <minimum>0.5</minimum>
+      </output>
+      <output>
+        <!--CDJAY: Cue In light (loop on)-->
+        <group>[Channel2]</group>
+        <key>loop_enabled</key>
+        <status>0x91</status>
+        <midino>0x06</midino>
+        <on>0x7F</on>
+        <off>0x00</off>
+        <minimum>0.5</minimum>
+      </output>
+      <output>
+        <!--CDJAY: Cue Out light (loop on)-->
+        <group>[Channel2]</group>
+        <key>loop_enabled</key>
+        <status>0x91</status>
+        <midino>0x07</midino>
+        <on>0x7F</on>
+        <off>0x00</off>
+        <minimum>0.5</minimum>
+      </output>
+      <output>
+        <!--CDJAY: Beat 1 light (hot cue 1 set)-->
+        <group>[Channel2]</group>
+        <key>hotcue_1_status</key>
+        <status>0x91</status>
+        <midino>0x18</midino>
+        <on>0x7F</on>
+        <off>0x00</off>
+        <minimum>0.5</minimum>
+      </output>
+      <output>
+        <!--CDJAY: Beat 2 light (hot cue 2 set)-->
+        <group>[Channel2]</group>
+        <key>hotcue_2_status</key>
+        <status>0x91</status>
+        <midino>0x19</midino>
+        <on>0x7F</on>
+        <off>0x00</off>
+        <minimum>0.5</minimum>
+      </output>
+      <output>
+        <!--CDJAY: Beat 4 light (hot cue 3 set)-->
+        <group>[Channel2]</group>
+        <key>hotcue_3_status</key>
+        <status>0x91</status>
+        <midino>0x1A</midino>
+        <on>0x7F</on>
+        <off>0x00</off>
+        <minimum>0.5</minimum>
+      </output>
+      <output>
+        <!--CDJAY: Beat 8 light (hot cue 4 set)-->
+        <group>[Channel2]</group>
+        <key>hotcue_4_status</key>
+        <status>0x91</status>
+        <midino>0x1C</midino>
+        <on>0x7F</on>
+        <off>0x00</off>
+        <minimum>0.5</minimum>
+      </output>
+      <output>
+        <!--CDJAY: MT light and MT mark-->
+        <group>[Channel2]</group>
+        <key>keylock</key>
+        <status>0x91</status>
+        <midino>0x11</midino>
+        <on>0x7F</on>
+        <off>0x00</off>
+        <minimum>0.5</minimum>
+      </output>
+      <output>
+        <!--CDJAY: deck playing: turns the jog ring-->
+        <group>[Channel2]</group>
+        <key>play</key>
+        <status>0xB1</status>
         <midino>0x52</midino>
         <on>0x7F</on>
         <off>0x00</off>

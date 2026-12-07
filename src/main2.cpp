@@ -25,6 +25,7 @@
 #include "PicoTransport.h"
 #include "PanelDisplay.h"
 #include "hardware/watchdog.h"
+#include <EEPROM.h>
 
 // --- hang tracing ----------------------------------------------------------------
 // The Pico froze a few times (panel stuck, USB gone). A 1 s hardware watchdog
@@ -49,7 +50,10 @@ Adafruit_USBD_MIDI usb_midi;
 MIDI_CREATE_INSTANCE(Adafruit_USBD_MIDI, usb_midi, MIDI);
 
 #define PIN_STATUS_LED  LED_BUILTIN
-#define MIDI_CH         1
+// MIDI channel the panel sends and listens on, 1..4 (= Mixxx deck 1..4 in the
+// CDJ-850 mapping). Chosen with DELETE + CALL < / > and kept in flash.
+static uint8_t midi_ch = 1;
+#define MIDI_CH_MAX 4
 
 // On the CDJ-800 test board GP15 is the 3.3 V supply (VA) of the TXS0108E
 // level shifter. It must be driven HIGH before SPI can see anything.
@@ -85,10 +89,10 @@ static const uint8_t NOTE_FOR[] = {
     0x74, // FolderRev      (unmapped)
     0x75, // TimeMode       (unmapped)
     0x76, // TextMode       (unmapped)
-    0x0D, // Delete         delete last used hot cue
+    0x0D, // Delete         (MIDI channel menu, not sent)
     0x78, // Memory         (unmapped)
-    0x79, // CallRev        (unmapped)
-    0x7A, // CallFwd        (unmapped)
+    0x79, // CallRev        (MIDI channel menu, not sent)
+    0x7A, // CallFwd        (MIDI channel menu, not sent)
 };
 static_assert(sizeof(NOTE_FOR) == (size_t)Button::Count, "one note per button");
 
@@ -187,6 +191,15 @@ static const HeldLight HELD_LIGHTS[] = {
 // (33 1/3 rpm, like a record) -> one step every 13 ms.
 #define JOG_RING_STEP_MS     13
 
+// Browse mode (Mohamed): press MEMORY to open/close the track list. (TIME MODE
+// + TEXT MODE held together cannot work: the panel never reports both at once.)
+// The jog then scrolls Mixxx's library like the real CDJ-850 browse knob,
+// and Play or Cue loads the selected track into deck 1.
+#define BROWSE_PULSES_PER_STEP  8     // jog pulses per list entry (lower = faster)
+#define MIDI_CC_BROWSE          0x4F  // select_track_knob: +1..+30 = 0x01..0x1E, -1..-30 = 0x7F..0x62
+#define MIDI_NOTE_LOAD          0x33  // LoadSelectedTrack (browse knob push)
+#define MIDI_NOTE_LIBRARY       0x34  // big library view: 127 = open, 0 = close
+
 // --- state -----------------------------------------------------------------
 static uint32_t last_buttons = 0;
 static uint16_t last_jog_pulse = 0;
@@ -200,6 +213,10 @@ static bool     master_tempo = false;   // Mixxx's keylock (MT mark)
 static bool     vinyl = false;
 static int      jog_ring = 1;           // 1..135
 static unsigned long last_ring_step_ms = 0;
+static bool     browsing = false;
+static uint16_t browse_pos = 1;         // position shown in the track field
+static int      browse_pulses = 0;      // jog pulses not yet turned into a list step
+static uint32_t load_release_pending = 0;  // Play / Cue that loaded a track
 static float    base_bpm = DEFAULT_BASE_BPM;
 static uint8_t  tempo_range = 0;        // index into TEMPO_RANGES (starts at +-6 %)
 static int16_t  tempo_hundredths = 0;
@@ -296,7 +313,7 @@ static void refresh_display(void) {
     if (host_bpm10 == 0) panel_display::clear_bpm();  // no track loaded in Mixxx
     else panel_display::set_bpm((uint16_t)max(bpm, 0));
     panel_display::set_tempo(tempo_hundredths, tempo_range == TEMPO_RANGE_WIDE, master_tempo);
-    panel_display::set_track(track_number);
+    panel_display::set_track(browsing ? browse_pos : track_number);
 }
 
 // Tempo to Mixxx: exactly what the display shows, not a 7-bit fader position
@@ -315,16 +332,16 @@ static void send_tempo(void) {
     sent_tempo = tempo_hundredths;
     sent_range = (int8_t)tempo_range;
     const uint16_t v = (uint16_t)(tempo_hundredths + 8192);
-    MIDI.sendControlChange(MIDI_CC_TEMPO_RANGE, (uint8_t)(TEMPO_RANGES[tempo_range] / 100), MIDI_CH);
-    MIDI.sendControlChange(MIDI_CC_TEMPO_MSB, (uint8_t)((v >> 7) & 0x7F), MIDI_CH);
-    MIDI.sendControlChange(MIDI_CC_TEMPO_LSB, (uint8_t)(v & 0x7F), MIDI_CH);
+    MIDI.sendControlChange(MIDI_CC_TEMPO_RANGE, (uint8_t)(TEMPO_RANGES[tempo_range] / 100), midi_ch);
+    MIDI.sendControlChange(MIDI_CC_TEMPO_MSB, (uint8_t)((v >> 7) & 0x7F), midi_ch);
+    MIDI.sendControlChange(MIDI_CC_TEMPO_LSB, (uint8_t)(v & 0x7F), midi_ch);
 }
 
 // Lights from Mixxx's output mappings. The MIDI Library delivers a Note On
 // with velocity 0 to the Note Off handler (HandleNullVelocityNoteOnAsNoteOff),
 // so the two handlers are "on" and "off".
 static void set_light_from_mixxx(byte channel, byte note, bool on) {
-    if (channel != MIDI_CH) return;
+    if (channel != midi_ch) return;
     for (uint8_t i = 0; i < MIXXX_LIGHT_COUNT; ++i) {
         if (MIXXX_LIGHTS[i].note != note) continue;
         bitWrite(mixxx_lights, i, on);
@@ -341,7 +358,7 @@ static void on_note_off(byte channel, byte note, byte) { set_light_from_mixxx(ch
 
 // CCs from Mixxx: play state, and the BPM (latch the high byte, apply on the low byte).
 static void on_midi_cc(byte channel, byte cc, byte value) {
-    if (channel != MIDI_CH) return;
+    if (channel != midi_ch) return;
     if (cc == MIDI_CC_DECK_PLAYING) {
         deck_playing = value > 0;
     } else if (cc == MIDI_CC_BPM_MSB) {
@@ -357,7 +374,7 @@ static void on_midi_cc(byte channel, byte cc, byte value) {
 // "Pioneer CDJ-850" mapping only binds status 0x90; a real Note Off (0x80)
 // is ignored, so Cue stayed "held" and Search / hot cues never released.
 static void send_note(uint8_t note, bool down) {
-    MIDI.sendNoteOn(note, down ? 127 : 0, MIDI_CH);
+    MIDI.sendNoteOn(note, down ? 127 : 0, midi_ch);
 }
 
 static void release_all(void) {
@@ -366,6 +383,7 @@ static void release_all(void) {
     last_buttons = 0;
     if (jog_touched) send_note(MIDI_NOTE_JOG_TOUCH, false);
     jog_touched = false;
+    load_release_pending = 0;
     update_lights(0);
 }
 
@@ -384,6 +402,65 @@ static void on_button_down(Button btn) {
     }
 }
 
+// --- browse mode -------------------------------------------------------------
+static void set_browse(bool on) {
+    browsing = on;
+    browse_pos = 1;
+    browse_pulses = 0;
+    send_note(MIDI_NOTE_LIBRARY, on);   // big library view on the PC
+    display_dirty = true;
+    refresh_display();
+}
+
+// --- MIDI channel menu -------------------------------------------------------
+// DELETE opens / closes it, CALL < / > pick channel 1..4. The text line shows
+// "MIDI CH n" while it is open. The channel is kept in flash (EEPROM
+// emulation), written when the menu closes.
+#define EEPROM_MAGIC      0xC4   // byte 0: marks a saved channel in byte 1
+#define EEPROM_ADDR_CH    1
+static bool    channel_menu = false;
+static uint8_t saved_ch = 1;
+
+static void show_channel(void) {
+    char text[panel_display::TEXT_CHARS + 1];
+    snprintf(text, sizeof(text), "MIDI CH %u", midi_ch);
+    panel_display::set_text(text);
+}
+
+static void set_channel(uint8_t ch) {
+    ch = constrain(ch, 1, MIDI_CH_MAX);
+    if (ch == midi_ch) return;
+    // Let go of everything on the old channel first.
+    if (jog_touched) send_note(MIDI_NOTE_JOG_TOUCH, false);
+    jog_touched = false;
+    if (browsing) set_browse(false);
+    midi_ch = ch;
+    // Lights, play state and BPM belonged to the old deck: wait for the new one.
+    mixxx_lights = 0;
+    deck_playing = false;
+    host_bpm10 = 0;                      // BPM field blank until the deck sends
+    update_lights(last_buttons);
+    sent_tempo = INT16_MIN;              // send tempo and range on the new channel
+    send_tempo();
+    display_dirty = true;
+    refresh_display();
+}
+
+static void set_channel_menu(bool on) {
+    channel_menu = on;
+    if (on) {
+        show_channel();
+        return;
+    }
+    panel_display::clear_text();
+    if (midi_ch != saved_ch) {
+        EEPROM.write(0, EEPROM_MAGIC);
+        EEPROM.write(EEPROM_ADDR_CH, midi_ch);
+        EEPROM.commit();
+        saved_ch = midi_ch;
+    }
+}
+
 static void handle_cdj_packet(const StatusMessage &msg) {
     const uint32_t buttons = msg.buttons();
     const uint32_t changed = buttons ^ last_buttons;
@@ -391,8 +468,40 @@ static void handle_cdj_packet(const StatusMessage &msg) {
     for (uint8_t i = 0; i < (uint8_t)Button::Count; ++i) {
         if (!bitRead(changed, i)) continue;               // [CHANGED] bitRead()
         const bool down = bitRead(buttons, i);
+        const Button btn = (Button)i;
+        // DELETE and CALL < / > belong to the channel menu (not sent to Mixxx).
+        if (btn == Button::Delete) {
+            if (down) set_channel_menu(!channel_menu);
+            continue;
+        }
+        if (btn == Button::CallRev || btn == Button::CallFwd) {
+            if (down && channel_menu) {
+                set_channel(btn == Button::CallFwd ? midi_ch + 1 : midi_ch - 1);
+                show_channel();
+            }
+            continue;
+        }
+        if (btn == Button::Memory) {    // opens / closes browse mode
+            if (down) set_browse(!browsing);
+            continue;
+        }
+        if (browsing && (btn == Button::Play || btn == Button::Cue)) {
+            if (down) {                 // load the selected track, leave browse mode
+                send_note(MIDI_NOTE_LOAD, true);
+                send_note(MIDI_NOTE_LOAD, false);
+                set_browse(false);
+                bitSet(load_release_pending, i);
+            }
+            continue;
+        }
+        // The Play / Cue press that loaded a track is not sent to Mixxx, so
+        // its release is swallowed too.
+        if (!down && bitRead(load_release_pending, i)) {
+            bitClear(load_release_pending, i);
+            continue;
+        }
         send_note(NOTE_FOR[i], down);
-        if (down) on_button_down((Button)i);
+        if (down) on_button_down(btn);
     }
     if (changed) update_lights(buttons);
     last_buttons = buttons;
@@ -405,18 +514,29 @@ static void handle_cdj_packet(const StatusMessage &msg) {
     //              like a record), movement on CC 0x10 scratches.
     // Vinyl OFF -> pitch bend / nudge on CC 0x30; the plate is ignored.
     const bool scratch_mode = VINYL_INVERT ? !vinyl : vinyl;
-    const bool touched = panel_online && scratch_mode && msg.jogTouched;
+    const bool touched = panel_online && scratch_mode && !browsing && msg.jogTouched;
     if (touched != jog_touched) {
         jog_touched = touched;
         send_note(MIDI_NOTE_JOG_TOUCH, touched);
     }
 
-    if (panel_online && delta != 0) {
+    if (panel_online && delta != 0 && browsing) {
+        // Jog scrolls the list: whole steps go out on the browse-knob CC,
+        // the remainder waits for the next frame.
+        browse_pulses += JOG_INVERT ? -delta : delta;
+        const int steps = constrain(browse_pulses / BROWSE_PULSES_PER_STEP, -30, 30);
+        if (steps != 0) {
+            browse_pulses -= steps * BROWSE_PULSES_PER_STEP;
+            MIDI.sendControlChange(MIDI_CC_BROWSE, (uint8_t)(steps & 0x7F), midi_ch);
+            browse_pos = constrain(browse_pos + steps, 1, 999);
+            display_dirty = true;
+        }
+    } else if (panel_online && delta != 0) {
         const uint8_t cc = jog_touched ? MIDI_CC_JOG_SCRATCH : MIDI_CC_JOG;
         int remaining = JOG_INVERT ? -delta : delta;
         while (remaining != 0) {   // relative CC: 64 = no move, 65..127 fwd, 1..63 rev
             const int step = constrain(remaining, -63, 63);
-            MIDI.sendControlChange(cc, (uint8_t)(64 + step), MIDI_CH);
+            MIDI.sendControlChange(cc, (uint8_t)(64 + step), midi_ch);
             remaining -= step;
         }
         jog_ring = ((jog_ring - 1 + delta) % 135 + 135) % 135 + 1;
@@ -516,6 +636,13 @@ void setup() {
     TinyUSBDevice.setManufacturerDescriptor("Pioneer DJ");
     TinyUSBDevice.setProductDescriptor("PIONEER CDJ-850");
     usb_midi.setStringDescriptor("PIONEER CDJ-850 MIDI");
+    // MIDI channel saved by the channel menu (DELETE).
+    EEPROM.begin(256);
+    if (EEPROM.read(0) == EEPROM_MAGIC) {
+        const uint8_t ch = EEPROM.read(EEPROM_ADDR_CH);
+        if (ch >= 1 && ch <= MIDI_CH_MAX) midi_ch = saved_ch = ch;
+    }
+
     MIDI.setHandleControlChange(on_midi_cc);
     MIDI.setHandleNoteOn(on_note_on);
     MIDI.setHandleNoteOff(on_note_off);
