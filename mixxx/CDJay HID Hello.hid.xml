@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<MixxxControllerPreset mixxxVersion="2.4.0+" schemaVersion="1">
+    <info>
+        <name>CDJay HID Hello</name>
+        <author>CDJay</author>
+        <description>HID hello world: CDJ panel Play button = Play on deck 1. Deck 1 play state lights the panel Play light.</description>
+        <devices>
+            <!-- Same IDs as src/hid_hello/cdjay_hid.h -->
+            <product protocol="hid" vendor_id="0x2e8a" product_id="0x1085" usage_page="0xffa0" usage="0x1"/>
+        </devices>
+    </info>
+    <controller id="CDJayHID">
+        <scriptfiles>
+            <file functionprefix="CDJayHID" filename="CDJay-HID-Hello.js"/>
+        </scriptfiles>
+    </controller>
+</MixxxControllerPreset>
