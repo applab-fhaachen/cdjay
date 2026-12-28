@@ -5983,6 +5983,16 @@
 		)
 		(uuid "2a924ecb-c71b-4e05-81aa-6e7ac04493e9")
 	)
+	(text "2 volt unmute 0 volt mute"
+		(exclude_from_sim no)
+		(at 351.282 61.468 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+		(uuid "af7c6780-7750-4a84-a8d7-9f04027a81fe")
+	)
 	(junction
 		(at 181.61 58.42)
 		(diameter 0)
