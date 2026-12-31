@@ -4619,6 +4619,309 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "PCM_4ms_IC:LM358"
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "U"
+				(at 2.54 5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "LM358"
+				(at 2.54 -3.81 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" "4ms_Package_SSOP:TSSOP-8_4.4x3mm_Pitch0.65mm"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "LM358 Dual Opamp TSSOP-8"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Specifications" "LM358 Dual Opamp"
+				(at -2.54 -7.874 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "JLCPCB ID" "C7951"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_locked" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "LM358 TSSOP-8"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "SOIC*Pitch1.27mm* DIP*W7.62mm* TSSOP*Pitch0.65mm* TO-99* DSBGA*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "LM358_1_1"
+				(polyline
+					(pts
+						(xy -5.08 5.08) (xy 5.08 0) (xy -5.08 -5.08) (xy -5.08 5.08)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(pin output line
+					(at 7.62 0 180)
+					(length 2.54)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -7.62 -2.54 0)
+					(length 2.54)
+					(name "-"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -7.62 2.54 0)
+					(length 2.54)
+					(name "+"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "LM358_2_1"
+				(polyline
+					(pts
+						(xy -5.08 5.08) (xy 5.08 0) (xy -5.08 -5.08) (xy -5.08 5.08)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(pin input line
+					(at -7.62 2.54 0)
+					(length 2.54)
+					(name "+"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -7.62 -2.54 0)
+					(length 2.54)
+					(name "-"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 7.62 0 180)
+					(length 2.54)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "7"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "LM358_3_1"
+				(rectangle
+					(start -2.54 3.81)
+					(end 2.54 -3.81)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(pin power_in line
+					(at 0 -6.35 90)
+					(length 2.54)
+					(name "V-"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at 0 6.35 270)
+					(length 2.54)
+					(name "V+"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "8"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "Regulator_Linear:TPS7A20xxxDBV"
 			(exclude_from_sim no)
 			(in_bom yes)
@@ -6042,6 +6345,12 @@
 		(uuid "519c1be8-a0c0-46b5-95af-0ea8c1cff6bc")
 	)
 	(junction
+		(at 101.6 124.46)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "5506a574-2ad0-4d61-b69d-8c4878831346")
+	)
+	(junction
 		(at 171.45 31.75)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -6138,6 +6447,12 @@
 		(uuid "b792a06b-62f9-44e1-ad94-09ee475a302f")
 	)
 	(junction
+		(at 130.81 95.25)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "c3a540e5-ba82-4f74-86fd-90fb395fcc1b")
+	)
+	(junction
 		(at 134.62 162.56)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -6172,6 +6487,12 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "e532f396-5f00-4908-8bb8-3ee54726f2c6")
+	)
+	(junction
+		(at 114.3 97.79)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "f1d940fb-2902-49ea-9790-7aa81a423136")
 	)
 	(wire
 		(pts
@@ -6255,6 +6576,16 @@
 	)
 	(wire
 		(pts
+			(xy 313.69 60.96) (xy 322.58 60.96)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0c6ead92-5d72-4e19-8823-19e647b3f8c3")
+	)
+	(wire
+		(pts
 			(xy 201.93 71.12) (xy 204.47 71.12)
 		)
 		(stroke
@@ -6282,6 +6613,16 @@
 			(type default)
 		)
 		(uuid "108135b8-2f11-4a74-804f-e134f9cc436f")
+	)
+	(wire
+		(pts
+			(xy 101.6 97.79) (xy 101.6 104.14)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "109f4b9f-4f27-4b3b-9165-738850761758")
 	)
 	(wire
 		(pts
@@ -6375,6 +6716,16 @@
 	)
 	(wire
 		(pts
+			(xy 129.54 135.89) (xy 114.3 135.89)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "241cfe1f-eae4-4e1c-a020-d90542822b8f")
+	)
+	(wire
+		(pts
 			(xy 179.07 21.59) (xy 181.61 21.59)
 		)
 		(stroke
@@ -6442,6 +6793,16 @@
 			(type default)
 		)
 		(uuid "30c0e61a-9498-4439-a6d1-14e99ba37ef8")
+	)
+	(wire
+		(pts
+			(xy 129.54 95.25) (xy 130.81 95.25)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "30c5997b-772d-44ba-aabf-315aa8de22be")
 	)
 	(wire
 		(pts
@@ -6552,6 +6913,26 @@
 			(type default)
 		)
 		(uuid "4876a4e3-8100-407d-844e-7d597a51e5e1")
+	)
+	(wire
+		(pts
+			(xy 101.6 121.92) (xy 101.6 124.46)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4ac79008-18ba-4aa5-94f0-036a5986b483")
+	)
+	(wire
+		(pts
+			(xy 85.09 92.71) (xy 114.3 92.71)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4d2e6833-2474-4dfd-bcb3-e8abbaf6c536")
 	)
 	(wire
 		(pts
@@ -6745,6 +7126,16 @@
 	)
 	(wire
 		(pts
+			(xy 130.81 109.22) (xy 121.92 109.22)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "709ce6dc-1b45-45bd-8124-23bf2adba411")
+	)
+	(wire
+		(pts
 			(xy 90.17 177.8) (xy 90.17 179.07)
 		)
 		(stroke
@@ -6762,6 +7153,16 @@
 			(type default)
 		)
 		(uuid "7140f7c0-9e89-403d-a16e-7c2d6e002333")
+	)
+	(wire
+		(pts
+			(xy 129.54 127) (xy 129.54 135.89)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "71977d08-9531-4dbc-aa88-727d9bcaf807")
 	)
 	(wire
 		(pts
@@ -6855,6 +7256,16 @@
 	)
 	(wire
 		(pts
+			(xy 114.3 129.54) (xy 114.3 135.89)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "837d83f6-49cb-496d-b7b2-b1b3ddcc09e7")
+	)
+	(wire
+		(pts
 			(xy 318.77 63.5) (xy 322.58 63.5)
 		)
 		(stroke
@@ -6902,6 +7313,16 @@
 			(type default)
 		)
 		(uuid "8a55bc4d-0e07-4dcd-9d15-6715f906cbf9")
+	)
+	(wire
+		(pts
+			(xy 109.22 97.79) (xy 114.3 97.79)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8b78dd46-4308-4474-ac72-28afa515442a")
 	)
 	(wire
 		(pts
@@ -6962,6 +7383,16 @@
 			(type default)
 		)
 		(uuid "9351f678-8d47-4cb0-a51c-e11c0a7048a4")
+	)
+	(wire
+		(pts
+			(xy 130.81 95.25) (xy 130.81 109.22)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "946742fa-48eb-4a6e-b3bb-5958e71bdbfb")
 	)
 	(wire
 		(pts
@@ -7075,6 +7506,16 @@
 	)
 	(wire
 		(pts
+			(xy 101.6 124.46) (xy 101.6 125.73)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "aab4955d-3727-45d1-ba14-4f1e4ebaaaf0")
+	)
+	(wire
+		(pts
 			(xy 49.53 151.13) (xy 49.53 152.4)
 		)
 		(stroke
@@ -7102,6 +7543,16 @@
 			(type default)
 		)
 		(uuid "acd25fad-da0a-4f1a-b9af-5f644a5e6242")
+	)
+	(wire
+		(pts
+			(xy 101.6 124.46) (xy 114.3 124.46)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "aee4aa75-cd84-46a2-832f-13d1e91de34c")
 	)
 	(wire
 		(pts
@@ -7335,6 +7786,16 @@
 	)
 	(wire
 		(pts
+			(xy 130.81 95.25) (xy 135.89 95.25)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d380d446-1f0f-49c7-ac85-454237a2c3fd")
+	)
+	(wire
+		(pts
 			(xy 57.15 49.53) (xy 57.15 54.61)
 		)
 		(stroke
@@ -7395,6 +7856,16 @@
 	)
 	(wire
 		(pts
+			(xy 144.78 52.07) (xy 144.78 55.88)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "dd7dbfd0-213f-4bf2-96e7-37bf00f31e56")
+	)
+	(wire
+		(pts
 			(xy 191.77 21.59) (xy 181.61 21.59)
 		)
 		(stroke
@@ -7422,6 +7893,16 @@
 			(type default)
 		)
 		(uuid "e83f476f-390c-42ee-8a28-e491ea69ae36")
+	)
+	(wire
+		(pts
+			(xy 114.3 97.79) (xy 114.3 109.22)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "eb13be36-60f8-4e81-81cb-a9ac91794c45")
 	)
 	(wire
 		(pts
@@ -7823,6 +8304,16 @@
 		)
 		(uuid "748ccc07-622d-4be1-a326-c7da2fd64065")
 	)
+	(label "3.3D"
+		(at 101.6 114.3 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "76b988cd-12d5-4e66-9dc9-8f729661753e")
+	)
 	(label "CONT1_H"
 		(at 147.32 198.12 0)
 		(effects
@@ -7853,7 +8344,7 @@
 		)
 		(uuid "88baea64-696d-4872-a948-cd23d862a941")
 	)
-	(label "SCK"
+	(label "DACSCK"
 		(at 87.63 85.09 0)
 		(effects
 			(font
@@ -7893,6 +8384,16 @@
 		)
 		(uuid "9d0b8d85-e4a8-4ec3-ae78-7338f6b5d6c1")
 	)
+	(label "3.3D"
+		(at 144.78 52.07 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "a5dc5a98-2707-4dc2-a61f-ab0753df70c2")
+	)
 	(label "USB_IN+"
 		(at 15.24 175.26 0)
 		(effects
@@ -7922,6 +8423,16 @@
 			(justify left bottom)
 		)
 		(uuid "b88e1cc5-25b6-459d-adea-9260e595ce8c")
+	)
+	(label "MUTE_AUXBOARD"
+		(at 135.89 95.25 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "bf46c359-86cd-45f2-9184-a65127c80231")
 	)
 	(label "USB_1-"
 		(at 63.5 193.04 0)
@@ -7953,7 +8464,17 @@
 		)
 		(uuid "cb9771d4-6129-462b-a382-39865efde23e")
 	)
-	(label "SCK"
+	(label "MUTE_AUXBOARD"
+		(at 313.69 60.96 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "ce030464-51e0-41de-a3a0-416f396dcf24")
+	)
+	(label "DACSCK"
 		(at 199.39 92.71 180)
 		(effects
 			(font
@@ -8267,6 +8788,211 @@
 				(path "/ea09439c-33b9-46b1-8bd4-4c5ee59cf74d"
 					(reference "#PWR02")
 					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 101.6 118.11 180)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "19717494-09d1-4113-9116-b4e8488b3a26")
+		(property "Reference" "R3"
+			(at 104.14 116.8399 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(property "Value" "1M"
+			(at 104.14 119.3799 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder"
+			(at 103.378 118.11 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 101.6 118.11 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resistor"
+			(at 101.6 118.11 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "2"
+			(uuid "338eba65-0b59-4efa-920c-dc1ef7c59289")
+		)
+		(pin "1"
+			(uuid "70ef48d9-a1cf-4c94-b03a-966780c0b702")
+		)
+		(instances
+			(project "CDJ-800"
+				(path "/ea09439c-33b9-46b1-8bd4-4c5ee59cf74d"
+					(reference "R3")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "PCM_4ms_IC:LM358")
+		(at 144.78 62.23 0)
+		(unit 3)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "1d18234e-b7e1-4624-8384-254d4ca3359a")
+		(property "Reference" "U6"
+			(at 148.59 60.9599 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "LM358"
+			(at 148.59 63.4999 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "PCM_4ms_Package_SOIC:SOIC-8_3.9x4.9mm_Pitch1.27mm"
+			(at 144.78 62.23 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 144.78 62.23 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "LM358 Dual Opamp TSSOP-8"
+			(at 144.78 62.23 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Specifications" "LM358 Dual Opamp"
+			(at 142.24 70.104 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "JLCPCB ID" "C7951"
+			(at 144.78 62.23 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "d3c2a323-cc7f-429b-832d-2ec4a234be58")
+		)
+		(pin "5"
+			(uuid "294f8822-8897-4940-95f6-27b104053daf")
+		)
+		(pin "6"
+			(uuid "c73b5d1e-1c79-4631-839a-c25cbc76d675")
+		)
+		(pin "3"
+			(uuid "c50a9a07-7b73-4291-9351-b434aaa293d1")
+		)
+		(pin "7"
+			(uuid "f1e89dcf-2e9c-4f68-8771-bf0741fa3aba")
+		)
+		(pin "8"
+			(uuid "8ae9fd0d-276d-40d9-927e-4f0a6e51f882")
+		)
+		(pin "4"
+			(uuid "5dd4ce6a-6218-4d58-aa42-8b699a4df5a2")
+		)
+		(pin "2"
+			(uuid "caeef0de-4cfe-4873-a3a9-0fed01698c89")
+		)
+		(instances
+			(project "CDJ-800"
+				(path "/ea09439c-33b9-46b1-8bd4-4c5ee59cf74d"
+					(reference "U6")
+					(unit 3)
 				)
 			)
 		)
@@ -9235,6 +9961,86 @@
 		)
 	)
 	(symbol
+		(lib_id "Device:R")
+		(at 105.41 97.79 270)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "4695847f-9171-429b-8ca1-30f56d1f0971")
+		(property "Reference" "R5"
+			(at 105.41 91.44 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "1M"
+			(at 105.41 93.98 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder"
+			(at 105.41 96.012 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 105.41 97.79 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resistor"
+			(at 105.41 97.79 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "2"
+			(uuid "00f28a9e-dc20-4b9d-a810-3bd0e8195b1a")
+		)
+		(pin "1"
+			(uuid "e55f2c13-13ef-4a07-bc4d-d77dc5dc0765")
+		)
+		(instances
+			(project "CDJ-800"
+				(path "/ea09439c-33b9-46b1-8bd4-4c5ee59cf74d"
+					(reference "R5")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "power:+3V3")
 		(at 320.04 101.6 90)
 		(unit 1)
@@ -9307,6 +10113,84 @@
 			(project "CDJ-800"
 				(path "/ea09439c-33b9-46b1-8bd4-4c5ee59cf74d"
 					(reference "#PWR011")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GNDA")
+		(at 144.78 68.58 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "4da4ac04-4d69-452b-bb16-da701d43ab7f")
+		(property "Reference" "#PWR035"
+			(at 144.78 74.93 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GNDA"
+			(at 144.78 73.66 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 144.78 68.58 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 144.78 68.58 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GNDA\" , analog ground"
+			(at 144.78 68.58 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "ebcd7396-4cf0-430a-af9c-4043db8e5206")
+		)
+		(instances
+			(project "CDJ-800"
+				(path "/ea09439c-33b9-46b1-8bd4-4c5ee59cf74d"
+					(reference "#PWR035")
 					(unit 1)
 				)
 			)
@@ -9919,6 +10803,88 @@
 		)
 	)
 	(symbol
+		(lib_id "Device:R")
+		(at 101.6 129.54 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "65a409f3-8d25-4693-90ff-284312e94052")
+		(property "Reference" "R4"
+			(at 104.14 128.2699 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "1M"
+			(at 104.14 130.8099 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder"
+			(at 99.822 129.54 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 101.6 129.54 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resistor"
+			(at 101.6 129.54 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "2"
+			(uuid "b9aca7e4-c77f-477a-9b2c-c6597d0d9736")
+		)
+		(pin "1"
+			(uuid "dc5ec751-d8cd-4bf2-9b24-f0a9b92b1179")
+		)
+		(instances
+			(project "CDJ-800"
+				(path "/ea09439c-33b9-46b1-8bd4-4c5ee59cf74d"
+					(reference "R4")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "power:GNDD")
 		(at 90.17 212.09 0)
 		(unit 1)
@@ -10393,6 +11359,84 @@
 		)
 	)
 	(symbol
+		(lib_id "power:GNDA")
+		(at 101.6 133.35 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "8a2315fc-19e0-4b9b-be79-9605010ef44d")
+		(property "Reference" "#PWR037"
+			(at 101.6 139.7 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GNDA"
+			(at 101.6 138.43 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 101.6 133.35 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 101.6 133.35 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GNDA\" , analog ground"
+			(at 101.6 133.35 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "751cdf13-5776-4618-b985-952ebf40df61")
+		)
+		(instances
+			(project "CDJ-800"
+				(path "/ea09439c-33b9-46b1-8bd4-4c5ee59cf74d"
+					(reference "#PWR037")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "power:GNDD")
 		(at 90.17 179.07 0)
 		(unit 1)
@@ -10504,7 +11548,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Module:RaspberryPi_Pico_Common_Unspecified"
+		(property "Footprint" "Module:RaspberryPi_Pico_Common_SMD"
 			(at 62.23 139.7 0)
 			(hide yes)
 			(show_name no)
@@ -11303,6 +12347,86 @@
 			(project "CDJ-800"
 				(path "/ea09439c-33b9-46b1-8bd4-4c5ee59cf74d"
 					(reference "D1")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 118.11 109.22 90)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "aafaa562-a025-40b1-bbfa-ecec035cd309")
+		(property "Reference" "R6"
+			(at 118.11 102.87 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "620K"
+			(at 118.11 105.41 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder"
+			(at 118.11 110.998 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 118.11 109.22 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resistor"
+			(at 118.11 109.22 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "2"
+			(uuid "257168ea-62b0-480c-b04a-91fe58e6d6d0")
+		)
+		(pin "1"
+			(uuid "fa1f442c-29ef-4466-be53-58fd5072e47b")
+		)
+		(instances
+			(project "CDJ-800"
+				(path "/ea09439c-33b9-46b1-8bd4-4c5ee59cf74d"
+					(reference "R6")
 					(unit 1)
 				)
 			)
@@ -12479,6 +13603,127 @@
 		)
 	)
 	(symbol
+		(lib_id "PCM_4ms_IC:LM358")
+		(at 121.92 95.25 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "d9716754-9a04-4701-95c8-7d2054369ef5")
+		(property "Reference" "U6"
+			(at 121.92 85.09 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "LM358"
+			(at 121.92 87.63 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "PCM_4ms_Package_SOIC:SOIC-8_3.9x4.9mm_Pitch1.27mm"
+			(at 121.92 95.25 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 121.92 95.25 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "LM358 Dual Opamp TSSOP-8"
+			(at 121.92 95.25 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Specifications" "LM358 Dual Opamp"
+			(at 119.38 103.124 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "JLCPCB ID" "C7951"
+			(at 121.92 95.25 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "d3c2a323-cc7f-429b-832d-2ec4a234be59")
+		)
+		(pin "5"
+			(uuid "294f8822-8897-4940-95f6-27b104053db0")
+		)
+		(pin "6"
+			(uuid "c73b5d1e-1c79-4631-839a-c25cbc76d676")
+		)
+		(pin "3"
+			(uuid "c50a9a07-7b73-4291-9351-b434aaa293d2")
+		)
+		(pin "7"
+			(uuid "f1e89dcf-2e9c-4f68-8771-bf0741fa3abb")
+		)
+		(pin "8"
+			(uuid "8ae9fd0d-276d-40d9-927e-4f0a6e51f883")
+		)
+		(pin "4"
+			(uuid "5dd4ce6a-6218-4d58-aa42-8b699a4df5a3")
+		)
+		(pin "2"
+			(uuid "caeef0de-4cfe-4873-a3a9-0fed01698c8a")
+		)
+		(instances
+			(project "CDJ-800"
+				(path "/ea09439c-33b9-46b1-8bd4-4c5ee59cf74d"
+					(reference "U6")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "power:GNDS")
 		(at 304.8 119.38 270)
 		(unit 1)
@@ -12631,6 +13876,84 @@
 			(project "CDJ-800"
 				(path "/ea09439c-33b9-46b1-8bd4-4c5ee59cf74d"
 					(reference "RJumper1")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GNDA")
+		(at 101.6 104.14 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "dd3a7024-9830-4114-8a09-2db46039da5d")
+		(property "Reference" "#PWR036"
+			(at 101.6 110.49 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GNDA"
+			(at 101.6 109.22 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 101.6 104.14 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 101.6 104.14 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GNDA\" , analog ground"
+			(at 101.6 104.14 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "d1d4077b-0379-432d-8645-b029579e1132")
+		)
+		(instances
+			(project "CDJ-800"
+				(path "/ea09439c-33b9-46b1-8bd4-4c5ee59cf74d"
+					(reference "#PWR036")
 					(unit 1)
 				)
 			)
@@ -12870,6 +14193,127 @@
 				(path "/ea09439c-33b9-46b1-8bd4-4c5ee59cf74d"
 					(reference "#PWR021")
 					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "PCM_4ms_IC:LM358")
+		(at 121.92 127 0)
+		(unit 2)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "f2d1fe3a-5a46-4f30-8e0c-50969be753b0")
+		(property "Reference" "U6"
+			(at 121.92 116.84 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "LM358"
+			(at 121.92 119.38 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "PCM_4ms_Package_SOIC:SOIC-8_3.9x4.9mm_Pitch1.27mm"
+			(at 121.92 127 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 121.92 127 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "LM358 Dual Opamp TSSOP-8"
+			(at 121.92 127 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Specifications" "LM358 Dual Opamp"
+			(at 119.38 134.874 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "JLCPCB ID" "C7951"
+			(at 121.92 127 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "d3c2a323-cc7f-429b-832d-2ec4a234be5a")
+		)
+		(pin "5"
+			(uuid "294f8822-8897-4940-95f6-27b104053db1")
+		)
+		(pin "6"
+			(uuid "c73b5d1e-1c79-4631-839a-c25cbc76d677")
+		)
+		(pin "3"
+			(uuid "c50a9a07-7b73-4291-9351-b434aaa293d3")
+		)
+		(pin "7"
+			(uuid "f1e89dcf-2e9c-4f68-8771-bf0741fa3abc")
+		)
+		(pin "8"
+			(uuid "8ae9fd0d-276d-40d9-927e-4f0a6e51f884")
+		)
+		(pin "4"
+			(uuid "5dd4ce6a-6218-4d58-aa42-8b699a4df5a4")
+		)
+		(pin "2"
+			(uuid "caeef0de-4cfe-4873-a3a9-0fed01698c8b")
+		)
+		(instances
+			(project "CDJ-800"
+				(path "/ea09439c-33b9-46b1-8bd4-4c5ee59cf74d"
+					(reference "U6")
+					(unit 2)
 				)
 			)
 		)
